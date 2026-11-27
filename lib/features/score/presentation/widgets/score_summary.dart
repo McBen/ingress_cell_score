@@ -1,0 +1,95 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../app/theme.dart';
+import '../../../../core/format/formatters.dart';
+import '../../domain/cell_score.dart';
+import '../../domain/faction.dart';
+
+class ScoreSummary extends StatelessWidget {
+  const ScoreSummary({required this.score, super.key});
+
+  final CellScore score;
+
+  @override
+  Widget build(BuildContext context) {
+    final reported = score.reported;
+    final leader = reported?.leader;
+
+    final String status;
+    if (reported == null) {
+      status = 'Kein Gesamtstand gemeldet';
+    } else if (leader == null) {
+      status = 'Gleichstand';
+    } else {
+      status = '${leader.label} führt mit '
+          '${formatScore(reported.difference.abs())}';
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            for (final faction in Faction.values) ...[
+              if (faction != Faction.values.first) const SizedBox(width: 12),
+              Expanded(
+                child: _FactionCard(
+                  faction: faction,
+                  value: reported?.of(faction),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              status,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: leader == null ? null : AppColors.of(leader),
+                  ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FactionCard extends StatelessWidget {
+  const _FactionCard({required this.faction, required this.value});
+
+  final Faction faction;
+  final int? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = AppColors.of(faction);
+    final amount = value;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              faction.label,
+              style: TextStyle(color: color, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                amount == null ? '–' : formatScore(amount),
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
