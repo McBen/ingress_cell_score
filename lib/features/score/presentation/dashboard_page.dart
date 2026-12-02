@@ -5,7 +5,7 @@ import '../../../app/theme.dart';
 import '../../../core/format/formatters.dart';
 import '../../auth/domain/intel_session.dart';
 import '../../auth/presentation/intel_login_page.dart';
-import '../../cells/presentation/cell_selection_page.dart';
+import '../../cells/presentation/cell_input_dialog.dart';
 import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
 import '../domain/intel_score_service.dart';
@@ -37,7 +37,8 @@ class DashboardPage extends ConsumerWidget {
       );
       await repository.saveScore(score);
       ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
-      ref.refresh(dashboardProvider);
+      ref.invalidate(dashboardProvider);
+      await ref.read(dashboardProvider.future);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -60,7 +61,8 @@ class DashboardPage extends ConsumerWidget {
           );
           await repository.saveScore(score);
           ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
-          ref.refresh(dashboardProvider);
+          ref.invalidate(dashboardProvider);
+          await ref.read(dashboardProvider.future);
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -148,9 +150,7 @@ class _DashboardContent extends ConsumerWidget {
           const SizedBox(height: 12),
         ],
         InkWell(
-          onTap: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const CellSelectionPage())),
+          onTap: () => showCellInputDialog(context, ref),
           child: Row(
             children: [
               Expanded(child: Text(data.cell.name, style: text.headlineMedium)),
