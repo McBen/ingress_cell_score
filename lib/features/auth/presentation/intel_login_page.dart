@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -23,10 +25,27 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
         NavigationDelegate(
-          onPageFinished: (url) {
+          onPageFinished: (url) async {
             setState(() {
               _isLoading = false;
             });
+            await _controller.runJavaScript('''
+              (function() {
+                let meta = document.querySelector('meta[name="viewport"]');
+                if (!meta) {
+                  meta = document.createElement('meta');
+                  meta.name = 'viewport';
+                  document.head.appendChild(meta);
+                }
+                meta.content = 'width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes';
+
+                const style = document.createElement('style');
+                style.innerHTML = `
+                  body { -webkit-text-size-adjust: 100%; }
+                `;
+                document.head.appendChild(style);
+              })();
+            ''');
           },
         ),
       )
@@ -35,9 +54,12 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
 
   Future<void> _extractSessionAndFinish() async {
     try {
-      // Get all cookies (including HttpOnly cookies) via native CookieManager
       final cookieString = await CookieGetter.getCookies(
         'https://intel.ingress.com',
+      );
+      developer.log(
+        'Extracted cookie string length: ${cookieString.length}',
+        name: 'IntelLogin',
       );
 
       String? csrfToken;
@@ -47,18 +69,50 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
           csrfToken = pair.sublist(1).join('=');
         }
       }
+      developer.log('Extracted CSRF token: $csrfToken', name: 'IntelLogin');
 
+      // Robust version extraction using IITC's prototype scanning algorithm
       final versionResult = await _controller.runJavaScriptReturningResult('''
         (function() {
+          const reVersion = /"X-CSRFToken".*[a-z]\\.v="([a-f0-9]{40})";/;
+          const minified = /^[a-zA-Z\$][a-zA-Z\$0-9]?\$/;
+
+          for (let topLevel in window) {
+            try {
+              if (minified.test(topLevel)) {
+                const topObject = window[topLevel];
+                if (topObject && topObject.prototype) {
+                  for (let secLevel in topObject.prototype) {
+                    try {
+                      if (minified.test(secLevel)) {
+                        const item = topObject.prototype[secLevel];
+                        if (item && typeof item === 'function') {
+                          const funcStr = item.toString();
+                          const match = reVersion.exec(funcStr);
+                          if (match) {
+                            return match[1];
+                          }
+                        }
+                      }
+                    } catch (e) {}
+                  }
+                }
+              }
+            } catch (e) {}
+          }
+
+          // Fallback: search all scripts for 40-char hex
           const scripts = document.getElementsByTagName('script');
           for (let s of scripts) {
             const m = s.textContent.match(/[0-9a-f]{40}/i);
             if (m) return m[0];
           }
+
           return '';
         })();
       ''');
       final version = versionResult.toString().replaceAll('"', '').trim();
+      developer.log('Extracted version v: $version', name: 'IntelLogin');
 
       if (csrfToken == null || csrfToken.isEmpty) {
         if (mounted) {
@@ -66,6 +120,19 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
             const SnackBar(
               content: Text(
                 'Kein csrftoken gefunden. Bitte zuerst bei Intel einloggen.',
+              ),
+            ),
+          );
+        }
+        return;
+      }
+
+      if (version.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Konnte Intel-Versionsparameter (v) nicht ermitteln.',
               ),
             ),
           );
@@ -83,6 +150,7 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
         Navigator.of(context).pop((session, version));
       }
     } catch (e) {
+      developer.log('Error extracting session: $e', name: 'IntelLogin');
       if (mounted) {
         ScaffoldMessenger.of(
           context,
