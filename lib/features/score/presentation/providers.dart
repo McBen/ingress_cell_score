@@ -42,7 +42,7 @@ class SelectedCycleId extends Notifier<int?> {
   @override
   int? build() => null;
 
-  void select(int cycleId) => state = cycleId;
+  void select(int? cycleId) => state = cycleId;
 }
 
 final selectedCycleIdProvider = NotifierProvider<SelectedCycleId, int?>(

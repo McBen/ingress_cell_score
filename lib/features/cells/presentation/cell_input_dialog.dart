@@ -90,7 +90,7 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
         );
         await repository.saveCell(cell);
         await repository.selectCell(cell.id);
-        ref.read(selectedCycleIdProvider.notifier).select(0);
+        ref.read(selectedCycleIdProvider.notifier).select(null);
         ref.invalidate(dashboardProvider);
         await ref.read(dashboardProvider.future);
         if (context.mounted) {
