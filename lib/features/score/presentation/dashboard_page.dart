@@ -3,14 +3,89 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/format/formatters.dart';
+import '../../auth/domain/intel_session.dart';
+import '../../auth/presentation/intel_login_page.dart';
 import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
+import '../domain/intel_score_service.dart';
 import 'providers.dart';
 import 'widgets/score_chart.dart';
 import 'widgets/score_summary.dart';
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
+
+  Future<void> _syncWithIntel(BuildContext context, WidgetRef ref) async {
+    final repository = await ref.read(scoreRepositoryProvider.future);
+    final cell = await repository.selectedCell();
+    if (cell == null) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Keine Cell ausgewählt.')));
+      }
+      return;
+    }
+
+    final service = ref.read(intelScoreServiceProvider);
+
+    try {
+      final score = await service.fetchCellScore(
+        latitude: cell.latitude,
+        longitude: cell.longitude,
+      );
+      await repository.saveScore(score);
+      ref.invalidate(dashboardProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Scores erfolgreich von Intel aktualisiert.'),
+          ),
+        );
+      }
+    } on IntelSessionExpiredException {
+      if (!context.mounted) return;
+      final result = await Navigator.of(context).push<(IntelSession, String)>(
+        MaterialPageRoute(builder: (_) => const IntelLoginPage()),
+      );
+      if (result != null) {
+        await ref.read(intelSessionStorageProvider).save(result.$1, result.$2);
+        if (!context.mounted) return;
+        try {
+          final score = await service.fetchCellScore(
+            latitude: cell.latitude,
+            longitude: cell.longitude,
+          );
+          await repository.saveScore(score);
+          ref.invalidate(dashboardProvider);
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Login erfolgreich & Scores aktualisiert.'),
+              ),
+            );
+          }
+        } catch (e) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Fehler beim Abrufen nach Login: $e')),
+            );
+          }
+        }
+      }
+    } on IntelException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Intel-Fehler: ${e.runtimeType}')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Fehler: $e')));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,6 +95,11 @@ class DashboardPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Ingress Cell Score'),
         actions: [
+          IconButton(
+            tooltip: 'Von Intel aktualisieren',
+            icon: const Icon(Icons.cloud_download_outlined),
+            onPressed: () => _syncWithIntel(context, ref),
+          ),
           IconButton(
             tooltip: 'Neu laden',
             icon: const Icon(Icons.refresh),
@@ -130,10 +210,7 @@ class _Metadata extends StatelessWidget {
           '${Cycle.checkpointCount}',
           style: style,
         ),
-        Text(
-          'Datenstand: ${formatDayTime(score.updatedAt)}',
-          style: style,
-        ),
+        Text('Datenstand: ${formatDayTime(score.updatedAt)}', style: style),
       ],
     );
   }

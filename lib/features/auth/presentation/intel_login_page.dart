@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../data/cookie_getter.dart';
 import '../domain/intel_session.dart';
 
 class IntelLoginPage extends ConsumerStatefulWidget {
@@ -34,16 +35,16 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
 
   Future<void> _extractSessionAndFinish() async {
     try {
-      final cookieResult = await _controller.runJavaScriptReturningResult(
-        'document.cookie',
+      // Get all cookies (including HttpOnly cookies) via native CookieManager
+      final cookieString = await CookieGetter.getCookies(
+        'https://intel.ingress.com',
       );
-      final cookieString = cookieResult.toString().replaceAll('"', '');
 
       String? csrfToken;
       for (final part in cookieString.split(';')) {
         final pair = part.trim().split('=');
-        if (pair.length == 2 && pair[0] == 'csrftoken') {
-          csrfToken = pair[1];
+        if (pair.length >= 2 && pair[0] == 'csrftoken') {
+          csrfToken = pair.sublist(1).join('=');
         }
       }
 

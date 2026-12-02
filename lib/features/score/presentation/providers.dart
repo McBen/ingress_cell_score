@@ -1,14 +1,30 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../auth/data/intel_session_storage.dart';
 import '../../cells/domain/cell.dart';
 import '../data/demo_score_data.dart';
+import '../data/intel_score_service_impl.dart';
 import '../data/sqlite_score_repository.dart';
 import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
+import '../domain/intel_score_service.dart';
 import '../domain/score_repository.dart';
+
+final flutterSecureStorageProvider = Provider<FlutterSecureStorage>(
+  (ref) => const FlutterSecureStorage(),
+);
+
+final intelSessionStorageProvider = Provider<IntelSessionStorage>(
+  (ref) => IntelSessionStorage(ref.watch(flutterSecureStorageProvider)),
+);
+
+final intelScoreServiceProvider = Provider<IntelScoreService>(
+  (ref) => IntelScoreServiceImpl(ref.watch(intelSessionStorageProvider)),
+);
 
 final scoreRepositoryProvider = FutureProvider<ScoreRepository>((ref) async {
   final path = p.join(await getDatabasesPath(), databaseFileName);
@@ -29,8 +45,9 @@ class SelectedCycleId extends Notifier<int?> {
   void select(int cycleId) => state = cycleId;
 }
 
-final selectedCycleIdProvider =
-    NotifierProvider<SelectedCycleId, int?>(SelectedCycleId.new);
+final selectedCycleIdProvider = NotifierProvider<SelectedCycleId, int?>(
+  SelectedCycleId.new,
+);
 
 class DashboardData {
   const DashboardData({
