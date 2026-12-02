@@ -20,6 +20,10 @@ class InMemoryScoreRepository implements ScoreRepository {
   Future<Cell?> selectedCell() async => _cells[_selected];
 
   @override
+  Future<List<Cell>> allCells() async =>
+      _cells.values.toList()..sort((a, b) => a.name.compareTo(b.name));
+
+  @override
   Future<void> saveScore(CellScore score) async {
     await saveCell(score.cell);
     _scores.putIfAbsent(score.cell.id, () => {})[score.cycle.id] = score;

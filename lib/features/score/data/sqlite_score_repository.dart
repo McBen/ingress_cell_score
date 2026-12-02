@@ -37,6 +37,12 @@ class SqliteScoreRepository implements ScoreRepository {
   }
 
   @override
+  Future<List<Cell>> allCells() async {
+    final rows = await _db.query('cells', orderBy: 'cell_name');
+    return [for (final row in rows) _cellFromRow(row)];
+  }
+
+  @override
   Future<void> saveScore(CellScore score) {
     final cellId = score.cell.id;
     final cycle = score.cycle;
@@ -166,13 +172,13 @@ class SqliteScoreRepository implements ScoreRepository {
   }
 
   Cell _cellFromRow(Map<String, Object?> row) => Cell(
-        id: row['cell_id']! as String,
-        name: row['cell_name']! as String,
-        latitude: (row['latitude']! as num).toDouble(),
-        longitude: (row['longitude']! as num).toDouble(),
-        isSelected: row['selected'] == 1,
-        isDemo: row['is_demo'] == 1,
-      );
+    id: row['cell_id']! as String,
+    name: row['cell_name']! as String,
+    latitude: (row['latitude']! as num).toDouble(),
+    longitude: (row['longitude']! as num).toDouble(),
+    isSelected: row['selected'] == 1,
+    isDemo: row['is_demo'] == 1,
+  );
 
   DateTime _time(Object? millis) =>
       DateTime.fromMillisecondsSinceEpoch(millis! as int, isUtc: true);

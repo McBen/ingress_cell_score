@@ -5,6 +5,7 @@ import '../../../app/theme.dart';
 import '../../../core/format/formatters.dart';
 import '../../auth/domain/intel_session.dart';
 import '../../auth/presentation/intel_login_page.dart';
+import '../../cells/presentation/cell_selection_page.dart';
 import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
 import '../domain/intel_score_service.dart';
@@ -35,7 +36,8 @@ class DashboardPage extends ConsumerWidget {
         longitude: cell.longitude,
       );
       await repository.saveScore(score);
-      ref.invalidate(dashboardProvider);
+      ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
+      ref.refresh(dashboardProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -57,7 +59,8 @@ class DashboardPage extends ConsumerWidget {
             longitude: cell.longitude,
           );
           await repository.saveScore(score);
-          ref.invalidate(dashboardProvider);
+          ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
+          ref.refresh(dashboardProvider);
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -144,7 +147,17 @@ class _DashboardContent extends ConsumerWidget {
           const _DemoBanner(),
           const SizedBox(height: 12),
         ],
-        Text(data.cell.name, style: text.headlineMedium),
+        InkWell(
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const CellSelectionPage())),
+          child: Row(
+            children: [
+              Expanded(child: Text(data.cell.name, style: text.headlineMedium)),
+              const Icon(Icons.arrow_drop_down),
+            ],
+          ),
+        ),
         const SizedBox(height: 8),
         if (score == null)
           const Text('Für diese Cell sind noch keine Scores gespeichert.')

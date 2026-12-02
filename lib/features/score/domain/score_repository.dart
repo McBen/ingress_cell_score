@@ -12,6 +12,9 @@ abstract interface class ScoreRepository {
 
   Future<Cell?> selectedCell();
 
+  /// Alle gespeicherten Cells, alphabetisch nach Name.
+  Future<List<Cell>> allCells();
+
   /// Führt [score] mit den gespeicherten Daten zusammen. Vorhandene
   /// Checkpoints, die in [score] fehlen, bleiben erhalten.
   Future<void> saveScore(CellScore score);
