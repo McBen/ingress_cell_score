@@ -46,6 +46,6 @@ flutter {
 }
 
 dependencies {
-    implementation("androidx.glance:glance-appwidget:1.1.0")
-    implementation("androidx.glance:glance-material3:1.1.0")
+    implementation("androidx.glance:glance-appwidget:1.0.3")
+    implementation("androidx.glance:glance-material3:1.0.3")
 }
