@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
@@ -6,6 +7,7 @@ import '../../../core/format/formatters.dart';
 import '../../auth/domain/intel_session.dart';
 import '../../auth/presentation/intel_login_page.dart';
 import '../../cells/presentation/cell_input_dialog.dart';
+import '../../widget_sync/domain/widget_snapshot.dart';
 import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
 import '../domain/intel_score_service.dart';
@@ -36,6 +38,16 @@ class DashboardPage extends ConsumerWidget {
         longitude: cell.longitude,
       );
       await repository.saveScore(score);
+
+      try {
+        final snapshot = WidgetSnapshot.fromCellScore(score);
+        await HomeWidget.saveWidgetData<String>(
+          'widget_snapshot',
+          snapshot.encode(),
+        );
+        await HomeWidget.updateWidget(androidName: 'CellScoreWidgetReceiver');
+      } catch (_) {}
+
       ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
       ref.invalidate(dashboardProvider);
       await ref.read(dashboardProvider.future);
@@ -60,6 +72,18 @@ class DashboardPage extends ConsumerWidget {
             longitude: cell.longitude,
           );
           await repository.saveScore(score);
+
+          try {
+            final snapshot = WidgetSnapshot.fromCellScore(score);
+            await HomeWidget.saveWidgetData<String>(
+              'widget_snapshot',
+              snapshot.encode(),
+            );
+            await HomeWidget.updateWidget(
+              androidName: 'CellScoreWidgetReceiver',
+            );
+          } catch (_) {}
+
           ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
           ref.invalidate(dashboardProvider);
           await ref.read(dashboardProvider.future);
