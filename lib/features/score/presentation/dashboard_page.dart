@@ -87,13 +87,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
       ref.invalidate(dashboardProvider);
       await ref.read(dashboardProvider.future);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Scores erfolgreich von Intel aktualisiert.'),
-          ),
-        );
-      }
     } on IntelSessionExpiredException {
       if (!context.mounted) return;
       final result = await Navigator.of(context).push<(IntelSession, String)>(
@@ -136,13 +129,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
           ref.invalidate(dashboardProvider);
           await ref.read(dashboardProvider.future);
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Login erfolgreich & Scores aktualisiert.'),
-              ),
-            );
-          }
         } catch (e) {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -198,16 +184,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             tooltip: 'Cycle-Historie',
             icon: const Icon(Icons.history),
             onPressed: () => showCellHistoryDialog(context, ref),
-          ),
-          IconButton(
-            tooltip: 'Von Intel aktualisieren',
-            icon: const Icon(Icons.cloud_download_outlined),
-            onPressed: () => _syncWithIntel(context, ref),
-          ),
-          IconButton(
-            tooltip: 'Neu laden',
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(dashboardProvider),
           ),
         ],
       ),
