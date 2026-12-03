@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'   # z. B. v1.0.0
+
+permissions:
+  contents: write   # nötig, um das Release anzulegen
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - run: flutter test
+
+      - name: APK bauen
+        run: >
+          flutter build apk --release
+          --build-name="${GITHUB_REF_NAME#v}"
+          --build-number="${GITHUB_RUN_NUMBER}"
+
+      - name: APK umbenennen
+        run: cp build/app/outputs/flutter-apk/app-release.apk "app-${GITHUB_REF_NAME}.apk"
+
+      - name: GitHub Release erstellen
+        uses: softprops/action-gh-release@v3
+        with:
+          files: app-${{ github.ref_name }}.apk
+          generate_release_notes: true
+          fail_on_unmatched_files: true
