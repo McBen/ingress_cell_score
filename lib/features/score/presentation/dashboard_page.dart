@@ -14,6 +14,7 @@ import '../domain/cycle.dart';
 import '../domain/intel_score_service.dart';
 import '../domain/score_update_scheduler.dart';
 import 'providers.dart';
+import 'widgets/cell_history_dialog.dart';
 import 'widgets/score_chart.dart';
 import 'widgets/score_summary.dart';
 
@@ -171,6 +172,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       appBar: AppBar(
         title: const Text('Ingress Cell Score'),
         actions: [
+          IconButton(
+            tooltip: 'Cycle-Historie',
+            icon: const Icon(Icons.history),
+            onPressed: () => showCellHistoryDialog(context, ref),
+          ),
           IconButton(
             tooltip: 'Von Intel aktualisieren',
             icon: const Icon(Icons.cloud_download_outlined),
