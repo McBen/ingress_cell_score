@@ -74,7 +74,7 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
     builder: (context) => StatefulBuilder(
       builder: (context, setState) {
         final currentName = nameController.text.trim().toUpperCase();
-        final coords = CellCoordinateCalculator.calculate(currentName);
+        final coords = CellCoordinateCalculator.locationFromName(currentName);
 
         void setDropdownsFromName(String name) {
           final cleaned = name.trim().toUpperCase();
@@ -153,10 +153,10 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
 
             final position = await Geolocator.getCurrentPosition();
             if (!context.mounted) return;
-            final calculatedName = CellCoordinateCalculator.nameFromLatLng(
-              position.latitude,
-              position.longitude,
-            );
+            final calculatedName = CellCoordinateCalculator.nameFromLocation((
+              lat: position.latitude,
+              lng: position.longitude,
+            ));
 
             setState(() {
               nameController.text = calculatedName;
@@ -396,7 +396,7 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
                         style: TextStyle(fontSize: 11, color: AppColors.muted),
                       ),
                       Text(
-                        'Lat: ${coords.latitude.toStringAsFixed(4)}, Lng: ${coords.longitude.toStringAsFixed(4)}',
+                        'Lat: ${coords.lat.toStringAsFixed(4)}, Lng: ${coords.lng.toStringAsFixed(4)}',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -428,13 +428,13 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
     final name = nameController.text.trim().toUpperCase();
     if (name.isNotEmpty) {
       try {
-        final coords = CellCoordinateCalculator.calculate(name);
+        final coords = CellCoordinateCalculator.locationFromName(name);
         final repository = await ref.read(scoreRepositoryProvider.future);
         final cell = Cell(
           id: name,
           name: name,
-          latitude: coords.latitude,
-          longitude: coords.longitude,
+          latitude: coords.lat,
+          longitude: coords.lng,
         );
         await repository.saveCell(cell);
         await repository.selectCell(cell.id);

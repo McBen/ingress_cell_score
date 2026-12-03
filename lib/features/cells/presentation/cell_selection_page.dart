@@ -52,14 +52,14 @@ class CellSelectionPage extends ConsumerWidget {
       if (name.isNotEmpty) {
         try {
           // Calculate latitude and longitude automatically from cell name
-          final coords = CellCoordinateCalculator.calculate(name);
+          final coords = CellCoordinateCalculator.locationFromName(name);
 
           final repository = await ref.read(scoreRepositoryProvider.future);
           final cell = Cell(
             id: name,
             name: name,
-            latitude: coords.latitude,
-            longitude: coords.longitude,
+            latitude: coords.lat,
+            longitude: coords.lng,
           );
           await repository.saveCell(cell);
           await repository.selectCell(cell.id);
