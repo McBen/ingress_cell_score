@@ -12,12 +12,36 @@ import '../../widget_sync/domain/widget_snapshot.dart';
 import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
 import '../domain/intel_score_service.dart';
+import '../domain/score_update_scheduler.dart';
 import 'providers.dart';
 import 'widgets/score_chart.dart';
 import 'widgets/score_summary.dart';
 
-class DashboardPage extends ConsumerWidget {
+class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
+
+  @override
+  ConsumerState<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends ConsumerState<DashboardPage> {
+  ScoreUpdateScheduler? _scheduler;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduler = ScoreUpdateScheduler(
+      repositoryProvider: () => ref.read(scoreRepositoryProvider.future),
+      serviceProvider: () => ref.read(intelScoreServiceProvider),
+    );
+    _scheduler?.start();
+  }
+
+  @override
+  void dispose() {
+    _scheduler?.stop();
+    super.dispose();
+  }
 
   Future<void> _syncWithIntel(BuildContext context, WidgetRef ref) async {
     final repository = await ref.read(scoreRepositoryProvider.future);
@@ -53,7 +77,9 @@ class DashboardPage extends ConsumerWidget {
             chartPath,
           );
         }
-        await HomeWidget.updateWidget(androidName: 'CellScoreWidgetProvider');
+        await HomeWidget.updateWidget(androidName: 'CellSmallWidgetProvider');
+        await HomeWidget.updateWidget(androidName: 'CellMediumWidgetProvider');
+        await HomeWidget.updateWidget(androidName: 'CellLargeWidgetProvider');
       } catch (_) {}
 
       ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
@@ -95,7 +121,13 @@ class DashboardPage extends ConsumerWidget {
               );
             }
             await HomeWidget.updateWidget(
-              androidName: 'CellScoreWidgetProvider',
+              androidName: 'CellSmallWidgetProvider',
+            );
+            await HomeWidget.updateWidget(
+              androidName: 'CellMediumWidgetProvider',
+            );
+            await HomeWidget.updateWidget(
+              androidName: 'CellLargeWidgetProvider',
             );
           } catch (_) {}
 
@@ -132,7 +164,7 @@ class DashboardPage extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final dashboard = ref.watch(dashboardProvider);
 
     return Scaffold(
