@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -14,13 +13,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    kotlin {
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-        }
-    }
-
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.ingress_cell_score"
@@ -41,11 +33,21 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 flutter {
     source = "../.."
 }
 
 dependencies {
-    implementation("androidx.glance:glance-appwidget:1.0.3")
-    implementation("androidx.glance:glance-material3:1.0.3")
+    // For Glance support
+    implementation("androidx.glance:glance:1.2.0")
+    // For AppWidgets support
+    implementation("androidx.glance:glance-appwidget:1.2.0")
+    // For interop APIs with Material 3
+    implementation("androidx.glance:glance-material3:1.2.0")
 }
