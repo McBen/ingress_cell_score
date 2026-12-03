@@ -45,7 +45,7 @@ class DashboardPage extends ConsumerWidget {
           'widget_snapshot',
           snapshot.encode(),
         );
-        await HomeWidget.updateWidget(androidName: 'CellScoreWidgetReceiver');
+        await HomeWidget.updateWidget(androidName: 'CellScoreWidgetProvider');
       } catch (_) {}
 
       ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
@@ -80,7 +80,7 @@ class DashboardPage extends ConsumerWidget {
               snapshot.encode(),
             );
             await HomeWidget.updateWidget(
-              androidName: 'CellScoreWidgetReceiver',
+              androidName: 'CellScoreWidgetProvider',
             );
           } catch (_) {}
 

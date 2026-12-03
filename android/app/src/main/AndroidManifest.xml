@@ -32,7 +32,7 @@
             android:value="2" />
 
         <receiver
-            android:name=".CellScoreWidgetReceiver"
+            android:name=".CellScoreWidgetProvider"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
