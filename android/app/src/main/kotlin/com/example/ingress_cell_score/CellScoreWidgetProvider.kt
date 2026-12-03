@@ -6,6 +6,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -23,16 +25,36 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        updateAppWidget(context, appWidgetManager, appWidgetId, getLayoutId())
+    }
+
     companion object {
+        private const val TAG = "CellScoreWidget"
+
         fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int,
             layoutId: Int = R.layout.cell_score_widget_medium
         ) {
-            val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            val snapshotJson = prefs.getString("flutter.widget_snapshot", null)
-            val chartPath = prefs.getString("flutter.widget_chart_path", null)
+            val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+            var snapshotJson = prefs.getString("widget_snapshot", null)
+            var chartPath = prefs.getString("widget_chart_path", null)
+
+            if (snapshotJson == null) {
+                val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                snapshotJson = flutterPrefs.getString("flutter.widget_snapshot", null)
+                chartPath = flutterPrefs.getString("flutter.widget_chart_path", null)
+            }
+
+            Log.d(TAG, "updateAppWidget: snapshotJson=$snapshotJson, chartPath=$chartPath")
 
             var cellName = "Ingress Cell Score"
             var enlScore = "-"
@@ -58,6 +80,7 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                         checkpointsInfo = "Checkpoints: ${history.length()} / 35"
                     }
                 } catch (e: Exception) {
+                    Log.e(TAG, "Error parsing snapshotJson", e)
                     cellName = "Fehler beim Laden"
                 }
             }
@@ -85,7 +108,9 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                     try {
                         views.setImageViewBitmap(R.id.widget_chart_image, bitmap)
                         views.setViewVisibility(R.id.widget_chart_image, View.VISIBLE)
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error setting chart bitmap", e)
+                    }
                 } else {
                     try {
                         views.setViewVisibility(R.id.widget_chart_image, View.GONE)
