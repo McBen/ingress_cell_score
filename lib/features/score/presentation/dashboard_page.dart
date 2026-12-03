@@ -27,6 +27,7 @@ class DashboardPage extends ConsumerStatefulWidget {
 
 class _DashboardPageState extends ConsumerState<DashboardPage> {
   ScoreUpdateScheduler? _scheduler;
+  String? _lastAutoSyncedCellId;
 
   @override
   void initState() {
@@ -167,6 +168,27 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     final dashboard = ref.watch(dashboardProvider);
+
+    dashboard.whenData((data) {
+      if (data != null && data.cell.id != _lastAutoSyncedCellId) {
+        final score = data.score;
+        final now = DateTime.now();
+        final currentCycle = Cycle.containing(now);
+        final expectedElapsed = currentCycle.elapsedCheckpoints(now);
+        final recordedCount = score?.checkpoints.length ?? 0;
+
+        if (score == null ||
+            recordedCount == 0 ||
+            (score.cycle == currentCycle && recordedCount < expectedElapsed)) {
+          _lastAutoSyncedCellId = data.cell.id;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              _syncWithIntel(context, ref);
+            }
+          });
+        }
+      }
+    });
 
     return Scaffold(
       appBar: AppBar(
