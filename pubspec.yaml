@@ -21,7 +21,6 @@ dependencies:
   path_provider: ^2.1.5
   sqflite: ^2.4.5
   webview_flutter: ^4.10.0
-  workmanager: ^0.10.10
 
 dev_dependencies:
   flutter_test:
