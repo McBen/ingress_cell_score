@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
@@ -32,6 +33,7 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
   String selectedNum1 = '02';
   String selectedCode = 'GOLF';
   String selectedNum2 = '12';
+  bool isLocating = false;
 
   final confirmed = await showDialog<bool>(
     context: context,
@@ -69,6 +71,79 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
           }
         }
 
+        Future<void> determineCurrentPosition() async {
+          setState(() => isLocating = true);
+          try {
+            bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+            if (!serviceEnabled) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Standortdienste sind deaktiviert.'),
+                  ),
+                );
+              }
+              setState(() => isLocating = false);
+              return;
+            }
+
+            LocationPermission permission = await Geolocator.checkPermission();
+            if (permission == LocationPermission.denied) {
+              permission = await Geolocator.requestPermission();
+              if (permission == LocationPermission.denied) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Standortberechtigung verweigert.'),
+                    ),
+                  );
+                }
+                setState(() => isLocating = false);
+                return;
+              }
+            }
+
+            if (permission == LocationPermission.deniedForever) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Standortberechtigungen dauerhaft verweigert.',
+                    ),
+                  ),
+                );
+              }
+              setState(() => isLocating = false);
+              return;
+            }
+
+            final position = await Geolocator.getCurrentPosition();
+            final calculatedName = CellCoordinateCalculator.nameFromLatLng(
+              position.latitude,
+              position.longitude,
+            );
+
+            setState(() {
+              nameController.text = calculatedName;
+              setDropdownsFromName(calculatedName);
+              isLocating = false;
+            });
+
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Position ermittelt: $calculatedName')),
+              );
+            }
+          } catch (e) {
+            setState(() => isLocating = false);
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Fehler bei Standortbestimmung: $e')),
+              );
+            }
+          }
+        }
+
         return AlertDialog(
           title: const Text('Ingress Cell auswählen'),
           content: SingleChildScrollView(
@@ -76,11 +151,32 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Cell-Name direkt eingeben oder mit Assistenten zusammenstellen:',
-                  style: TextStyle(fontSize: 13),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Cell-Name eingeben oder Standort übernehmen:',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                    ),
+                    IconButton(
+                      icon: isLocating
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(
+                              Icons.my_location,
+                              color: AppColors.accent,
+                            ),
+                      tooltip: 'Aktuelle Position übernehmen',
+                      onPressed: isLocating ? null : determineCurrentPosition,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 TextField(
                   controller: nameController,
                   decoration: const InputDecoration(
