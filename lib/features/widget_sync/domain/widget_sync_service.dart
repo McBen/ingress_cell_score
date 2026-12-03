@@ -24,7 +24,9 @@ class WidgetSyncService {
       if (chartPath != null) {
         await HomeWidget.saveWidgetData<String>('widget_chart_path', chartPath);
       }
-      await HomeWidget.updateWidget(androidName: 'CellScoreWidgetProvider');
+      await HomeWidget.updateWidget(androidName: 'CellSmallWidgetProvider');
+      await HomeWidget.updateWidget(androidName: 'CellMediumWidgetProvider');
+      await HomeWidget.updateWidget(androidName: 'CellLargeWidgetProvider');
     } catch (_) {}
   }
 }

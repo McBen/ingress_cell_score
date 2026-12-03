@@ -6,37 +6,29 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
-import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
 
-class CellScoreWidgetProvider : AppWidgetProvider() {
+open class CellScoreWidgetProvider : AppWidgetProvider() {
+    open fun getLayoutId(): Int = R.layout.cell_score_widget_medium
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
         for (appWidgetId in appWidgetIds) {
-            updateAppWidget(context, appWidgetManager, appWidgetId)
+            updateAppWidget(context, appWidgetManager, appWidgetId, getLayoutId())
         }
-    }
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle
-    ) {
-        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
-        updateAppWidget(context, appWidgetManager, appWidgetId)
     }
 
     companion object {
         fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
-            appWidgetId: Int
+            appWidgetId: Int,
+            layoutId: Int = R.layout.cell_score_widget_medium
         ) {
             val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             val snapshotJson = prefs.getString("flutter.widget_snapshot", null)
@@ -68,16 +60,6 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                 } catch (e: Exception) {
                     cellName = "Fehler beim Laden"
                 }
-            }
-
-            val options = appWidgetManager.getAppWidgetOptions(appWidgetId) as? Bundle
-            val minWidth: Int = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) ?: 250
-            val minHeight: Int = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110) ?: 110
-
-            val layoutId: Int = when {
-                minWidth < 180 || minHeight < 90 -> R.layout.cell_score_widget_small
-                minWidth >= 300 || minHeight >= 160 -> R.layout.cell_score_widget_large
-                else -> R.layout.cell_score_widget_medium
             }
 
             val views = RemoteViews(context.packageName, layoutId)
@@ -127,4 +109,16 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
     }
+}
+
+class CellSmallWidgetProvider : CellScoreWidgetProvider() {
+    override fun getLayoutId(): Int = R.layout.cell_score_widget_small
+}
+
+class CellMediumWidgetProvider : CellScoreWidgetProvider() {
+    override fun getLayoutId(): Int = R.layout.cell_score_widget_medium
+}
+
+class CellLargeWidgetProvider : CellScoreWidgetProvider() {
+    override fun getLayoutId(): Int = R.layout.cell_score_widget_large
 }
