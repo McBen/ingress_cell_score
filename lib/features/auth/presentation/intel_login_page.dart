@@ -17,6 +17,7 @@ class IntelLoginPage extends ConsumerStatefulWidget {
 class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
   late final WebViewController _controller;
   bool _isLoading = true;
+  bool _isExtracting = false;
 
   @override
   void initState() {
@@ -29,6 +30,24 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
             setState(() {
               _isLoading = false;
             });
+
+            // Automatically check if login is complete (window.PLAYER exists)
+            if (!_isExtracting) {
+              try {
+                final playerCheck = await _controller
+                    .runJavaScriptReturningResult(
+                      'typeof window.PLAYER !== "undefined" && window.PLAYER !== null',
+                    );
+                if (playerCheck.toString() == 'true') {
+                  setState(() {
+                    _isExtracting = true;
+                  });
+                  await _extractSessionAndFinish();
+                  return;
+                }
+              } catch (_) {}
+            }
+
             await _controller.runJavaScript('''
               (function() {
                 let meta = document.querySelector('meta[name="viewport"]');
@@ -71,7 +90,6 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
       }
       developer.log('Extracted CSRF token: $csrfToken', name: 'IntelLogin');
 
-      // Robust version extraction using IITC's prototype scanning algorithm
       final versionResult = await _controller.runJavaScriptReturningResult('''
         (function() {
           const reVersion = /"X-CSRFToken".*[a-z]\\.v="([a-f0-9]{40})";/;
@@ -101,7 +119,6 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
             } catch (e) {}
           }
 
-          // Fallback: search all scripts for 40-char hex
           const scripts = document.getElementsByTagName('script');
           for (let s of scripts) {
             const m = s.textContent.match(/[0-9a-f]{40}/i);
@@ -115,6 +132,9 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
       developer.log('Extracted version v: $version', name: 'IntelLogin');
 
       if (csrfToken == null || csrfToken.isEmpty) {
+        setState(() {
+          _isExtracting = false;
+        });
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -128,6 +148,9 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
       }
 
       if (version.isEmpty) {
+        setState(() {
+          _isExtracting = false;
+        });
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -150,6 +173,9 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
         Navigator.of(context).pop((session, version));
       }
     } catch (e) {
+      setState(() {
+        _isExtracting = false;
+      });
       developer.log('Error extracting session: $e', name: 'IntelLogin');
       if (mounted) {
         ScaffoldMessenger.of(
@@ -175,7 +201,8 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
       body: Stack(
         children: [
           WebViewWidget(controller: _controller),
-          if (_isLoading) const Center(child: CircularProgressIndicator()),
+          if (_isLoading || _isExtracting)
+            const Center(child: CircularProgressIndicator()),
         ],
       ),
     );
