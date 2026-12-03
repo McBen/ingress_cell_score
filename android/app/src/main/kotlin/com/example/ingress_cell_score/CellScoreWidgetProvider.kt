@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -28,6 +29,7 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
         ) {
             val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             val snapshotJson = prefs.getString("flutter.widget_snapshot", null)
+            val chartPath = prefs.getString("flutter.widget_chart_path", null)
 
             var cellName = "Ingress Cell Score"
             var enlScore = "-"
@@ -60,6 +62,18 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                 R.id.widget_demo_badge,
                 if (isDemo) View.VISIBLE else View.GONE
             )
+
+            if (chartPath != null) {
+                val bitmap = BitmapFactory.decodeFile(chartPath)
+                if (bitmap != null) {
+                    views.setImageViewBitmap(R.id.widget_chart_image, bitmap)
+                    views.setViewVisibility(R.id.widget_chart_image, View.VISIBLE)
+                } else {
+                    views.setViewVisibility(R.id.widget_chart_image, View.GONE)
+                }
+            } else {
+                views.setViewVisibility(R.id.widget_chart_image, View.GONE)
+            }
 
             val intent = Intent(context, MainActivity::class.java)
             val pendingIntent = PendingIntent.getActivity(

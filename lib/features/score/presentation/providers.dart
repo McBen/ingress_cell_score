@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../../core/database/app_database.dart';
 import '../../auth/data/intel_session_storage.dart';
 import '../../cells/domain/cell.dart';
+import '../../widget_sync/domain/widget_sync_service.dart';
 import '../data/demo_score_data.dart';
 import '../data/intel_score_service_impl.dart';
 import '../data/sqlite_score_repository.dart';
@@ -34,6 +35,7 @@ final scoreRepositoryProvider = FutureProvider<ScoreRepository>((ref) async {
   final repository = SqliteScoreRepository(database);
   // Meilenstein 1: Es gibt noch keine echte Datenquelle.
   await seedDemoDataIfEmpty(repository, DateTime.now());
+  await WidgetSyncService.sync(repository);
   return repository;
 });
 

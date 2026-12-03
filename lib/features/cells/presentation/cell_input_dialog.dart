@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../score/presentation/providers.dart';
+import '../../widget_sync/domain/widget_sync_service.dart';
 import '../domain/cell.dart';
 import '../domain/cell_coordinate_calculator.dart';
 
@@ -90,6 +91,7 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
         );
         await repository.saveCell(cell);
         await repository.selectCell(cell.id);
+        await WidgetSyncService.sync(repository);
         ref.read(selectedCycleIdProvider.notifier).select(null);
         ref.invalidate(dashboardProvider);
         await ref.read(dashboardProvider.future);

@@ -7,6 +7,7 @@ import '../../../core/format/formatters.dart';
 import '../../auth/domain/intel_session.dart';
 import '../../auth/presentation/intel_login_page.dart';
 import '../../cells/presentation/cell_input_dialog.dart';
+import '../../widget_sync/domain/widget_chart_generator.dart';
 import '../../widget_sync/domain/widget_snapshot.dart';
 import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
@@ -41,10 +42,17 @@ class DashboardPage extends ConsumerWidget {
 
       try {
         final snapshot = WidgetSnapshot.fromCellScore(score);
+        final chartPath = await WidgetChartGenerator.generate(snapshot);
         await HomeWidget.saveWidgetData<String>(
           'widget_snapshot',
           snapshot.encode(),
         );
+        if (chartPath != null) {
+          await HomeWidget.saveWidgetData<String>(
+            'widget_chart_path',
+            chartPath,
+          );
+        }
         await HomeWidget.updateWidget(androidName: 'CellScoreWidgetProvider');
       } catch (_) {}
 
@@ -75,10 +83,17 @@ class DashboardPage extends ConsumerWidget {
 
           try {
             final snapshot = WidgetSnapshot.fromCellScore(score);
+            final chartPath = await WidgetChartGenerator.generate(snapshot);
             await HomeWidget.saveWidgetData<String>(
               'widget_snapshot',
               snapshot.encode(),
             );
+            if (chartPath != null) {
+              await HomeWidget.saveWidgetData<String>(
+                'widget_chart_path',
+                chartPath,
+              );
+            }
             await HomeWidget.updateWidget(
               androidName: 'CellScoreWidgetProvider',
             );
