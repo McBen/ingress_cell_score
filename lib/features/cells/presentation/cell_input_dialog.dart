@@ -3,77 +3,293 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../score/presentation/providers.dart';
-import '../../widget_sync/domain/widget_sync_service.dart';
 import '../domain/cell.dart';
 import '../domain/cell_coordinate_calculator.dart';
 
+const _faces = ['AF', 'AS', 'NR', 'PA', 'AM', 'ST'];
+const _codeWords = [
+  'ALPHA',
+  'BRAVO',
+  'CHARLIE',
+  'DELTA',
+  'ECHO',
+  'FOXTROT',
+  'GOLF',
+  'HOTEL',
+  'JULIET',
+  'KILO',
+  'LIMA',
+  'MIKE',
+  'NOVEMBER',
+  'PAPA',
+  'ROMEO',
+  'SIERRA',
+];
+
 Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
-  final nameController = TextEditingController();
+  final nameController = TextEditingController(text: 'NR02-GOLF-12');
+  String selectedFace = 'NR';
+  String selectedNum1 = '02';
+  String selectedCode = 'GOLF';
+  String selectedNum2 = '12';
 
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Ingress Cell auswählen'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Gib den Namen der Ingress Scoring Cell ein (S2 Level 6):',
-            style: TextStyle(fontSize: 14),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Format: [Fläche][Nr]-[Codeword]-[Nr]\nBeispiel: NR02-GOLF-12',
-            style: TextStyle(fontSize: 12, color: AppColors.muted),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: nameController,
-            decoration: const InputDecoration(
-              labelText: 'Cell-Name',
-              hintText: 'NR02-GOLF-12',
-              border: OutlineInputBorder(),
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) {
+        final currentName = nameController.text.trim().toUpperCase();
+        final coords = CellCoordinateCalculator.calculate(currentName);
+
+        void setDropdownsFromName(String name) {
+          final cleaned = name.trim().toUpperCase();
+          for (final f in _faces) {
+            if (cleaned.startsWith(f)) {
+              selectedFace = f;
+              break;
+            }
+          }
+          for (final c in _codeWords) {
+            if (cleaned.contains(c)) {
+              selectedCode = c;
+              break;
+            }
+          }
+          final digits = RegExp(r'\d+').allMatches(cleaned).toList();
+          if (digits.isNotEmpty) {
+            final d1 = digits[0].group(0) ?? '02';
+            selectedNum1 = d1
+                .padLeft(2, '0')
+                .substring(d1.length > 2 ? d1.length - 2 : 0);
+          }
+          if (digits.length > 1) {
+            final d2 = digits[1].group(0) ?? '12';
+            selectedNum2 = d2
+                .padLeft(2, '0')
+                .substring(d2.length > 2 ? d2.length - 2 : 0);
+          }
+        }
+
+        return AlertDialog(
+          title: const Text('Ingress Cell auswählen'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Cell-Name direkt eingeben oder mit Assistenten zusammenstellen:',
+                  style: TextStyle(fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Cell-Name',
+                    hintText: 'NR02-GOLF-12',
+                    border: OutlineInputBorder(),
+                  ),
+                  textCapitalization: TextCapitalization.characters,
+                  onChanged: (val) {
+                    setState(() {
+                      setDropdownsFromName(val);
+                    });
+                  },
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Assistent (Dropdowns):',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.muted,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 70,
+                      child: DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _faces.contains(selectedFace)
+                            ? selectedFace
+                            : 'NR',
+                        decoration: const InputDecoration(
+                          labelText: 'Fläche',
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                        ),
+                        items: [
+                          for (final f in _faces)
+                            DropdownMenuItem(
+                              value: f,
+                              child: Text(
+                                f,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                            ),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() {
+                              selectedFace = val;
+                              nameController.text =
+                                  '$selectedFace$selectedNum1-$selectedCode-$selectedNum2';
+                            });
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    SizedBox(
+                      width: 65,
+                      child: DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: selectedNum1,
+                        decoration: const InputDecoration(
+                          labelText: 'Nr1',
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                        ),
+                        items: [
+                          for (var i = 1; i <= 16; i++)
+                            DropdownMenuItem(
+                              value: i.toString().padLeft(2, '0'),
+                              child: Text(
+                                i.toString().padLeft(2, '0'),
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                            ),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() {
+                              selectedNum1 = val;
+                              nameController.text =
+                                  '$selectedFace$selectedNum1-$selectedCode-$selectedNum2';
+                            });
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _codeWords.contains(selectedCode)
+                            ? selectedCode
+                            : 'GOLF',
+                        decoration: const InputDecoration(
+                          labelText: 'Codewort',
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                        ),
+                        items: [
+                          for (final c in _codeWords)
+                            DropdownMenuItem(
+                              value: c,
+                              child: Text(
+                                c,
+                                style: const TextStyle(fontSize: 13),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() {
+                              selectedCode = val;
+                              nameController.text =
+                                  '$selectedFace$selectedNum1-$selectedCode-$selectedNum2';
+                            });
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    SizedBox(
+                      width: 65,
+                      child: DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: selectedNum2,
+                        decoration: const InputDecoration(
+                          labelText: 'Nr2',
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                        ),
+                        items: [
+                          for (var i = 0; i <= 15; i++)
+                            DropdownMenuItem(
+                              value: i.toString().padLeft(2, '0'),
+                              child: Text(
+                                i.toString().padLeft(2, '0'),
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                            ),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() {
+                              selectedNum2 = val;
+                              nameController.text =
+                                  '$selectedFace$selectedNum1-$selectedCode-$selectedNum2';
+                            });
+                          }
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest
+                        .withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.outline),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Berechnete Koordinaten:',
+                        style: TextStyle(fontSize: 11, color: AppColors.muted),
+                      ),
+                      Text(
+                        'Lat: ${coords.latitude.toStringAsFixed(4)}, Lng: ${coords.longitude.toStringAsFixed(4)}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            textCapitalization: TextCapitalization.characters,
-            autofocus: true,
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'Schnellauswahl / Assistent:',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              ActionChip(
-                label: const Text('NR02-GOLF-12'),
-                onPressed: () {
-                  nameController.text = 'NR02-GOLF-12';
-                },
-              ),
-              ActionChip(
-                label: const Text('PA01-AMELIA-00'),
-                onPressed: () {
-                  nameController.text = 'PA01-AMELIA-00';
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Abbrechen'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Auswählen'),
-        ),
-      ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Abbrechen'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Auswählen'),
+            ),
+          ],
+        );
+      },
     ),
   );
 
@@ -91,7 +307,6 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
         );
         await repository.saveCell(cell);
         await repository.selectCell(cell.id);
-        await WidgetSyncService.sync(repository);
         ref.read(selectedCycleIdProvider.notifier).select(null);
         ref.invalidate(dashboardProvider);
         await ref.read(dashboardProvider.future);
