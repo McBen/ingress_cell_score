@@ -28,11 +28,45 @@ const _codeWords = [
 ];
 
 Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
-  final nameController = TextEditingController(text: 'NR02-GOLF-12');
+  final repository = await ref.read(scoreRepositoryProvider.future);
+  final currentCell = await repository.selectedCell();
+  if (!context.mounted) return;
+
+  final initialName = currentCell?.name ?? 'NR02-GOLF-12';
+
   String selectedFace = 'NR';
   String selectedNum1 = '02';
   String selectedCode = 'GOLF';
   String selectedNum2 = '12';
+
+  final cleanedInit = initialName.trim().toUpperCase();
+  for (final f in _faces) {
+    if (cleanedInit.startsWith(f)) {
+      selectedFace = f;
+      break;
+    }
+  }
+  for (final c in _codeWords) {
+    if (cleanedInit.contains(c)) {
+      selectedCode = c;
+      break;
+    }
+  }
+  final initDigits = RegExp(r'\d+').allMatches(cleanedInit).toList();
+  if (initDigits.isNotEmpty) {
+    final d1 = initDigits[0].group(0) ?? '02';
+    selectedNum1 = d1
+        .padLeft(2, '0')
+        .substring(d1.length > 2 ? d1.length - 2 : 0);
+  }
+  if (initDigits.length > 1) {
+    final d2 = initDigits[1].group(0) ?? '12';
+    selectedNum2 = d2
+        .padLeft(2, '0')
+        .substring(d2.length > 2 ? d2.length - 2 : 0);
+  }
+
+  final nameController = TextEditingController(text: initialName);
   bool isLocating = false;
 
   final confirmed = await showDialog<bool>(
@@ -118,6 +152,7 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
             }
 
             final position = await Geolocator.getCurrentPosition();
+            if (!context.mounted) return;
             final calculatedName = CellCoordinateCalculator.nameFromLatLng(
               position.latitude,
               position.longitude,
