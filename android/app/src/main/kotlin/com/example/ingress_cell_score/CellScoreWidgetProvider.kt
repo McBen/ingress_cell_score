@@ -32,7 +32,15 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
         newOptions: Bundle
     ) {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
-        updateAppWidget(context, appWidgetManager, appWidgetId, getLayoutId())
+        val minWidth = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        val minHeight = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+
+        val layoutId = when {
+            minHeight >= 200 || minWidth >= 260 -> R.layout.cell_score_widget_large
+            minHeight >= 110 || minWidth >= 160 -> R.layout.cell_score_widget_medium
+            else -> R.layout.cell_score_widget_small
+        }
+        updateAppWidget(context, appWidgetManager, appWidgetId, layoutId)
     }
 
     companion object {
