@@ -5,6 +5,8 @@ import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../score/domain/cell_score.dart';
+import '../../score/domain/cycle.dart';
 import '../../score/presentation/providers.dart';
 import '../../widget_sync/domain/widget_chart_generator.dart';
 import '../../widget_sync/domain/widget_snapshot.dart';
@@ -159,34 +161,52 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
       );
       await repository.saveCell(cell);
 
-      final cycles = await repository.cyclesFor(cell.id);
-      if (cycles.isNotEmpty) {
-        final score = await repository.loadScore(cell.id, cycles.first);
-        if (score != null) {
-          final snapshot = WidgetSnapshot.fromCellScore(score);
-          final chartPath = await WidgetChartGenerator.generate(snapshot);
-
-          await HomeWidget.saveWidgetData<String>(
-            'widget_cell_id_${widget.appWidgetId}',
-            name,
-          );
-          await HomeWidget.saveWidgetData<String>(
-            'widget_snapshot_${widget.appWidgetId}',
-            snapshot.encode(),
-          );
-          if (chartPath != null) {
-            await HomeWidget.saveWidgetData<String>(
-              'widget_chart_path_${widget.appWidgetId}',
-              chartPath,
-            );
-          }
+      CellScore? score;
+      try {
+        final service = ref.read(intelScoreServiceProvider);
+        score = await service.fetchCellScore(
+          latitude: cell.latitude,
+          longitude: cell.longitude,
+        );
+        await repository.saveScore(score);
+      } catch (_) {
+        final cycles = await repository.cyclesFor(cell.id);
+        if (cycles.isNotEmpty) {
+          score = await repository.loadScore(cell.id, cycles.first);
         }
+      }
+
+      score ??= CellScore(
+        cell: cell,
+        cycle: Cycle.containing(DateTime.now()),
+        checkpoints: [],
+        updatedAt: DateTime.now(),
+      );
+
+      final snapshot = WidgetSnapshot.fromCellScore(score);
+      final chartPath = await WidgetChartGenerator.generate(snapshot);
+
+      await HomeWidget.saveWidgetData<String>(
+        'widget_cell_id_${widget.appWidgetId}',
+        name,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'widget_snapshot_${widget.appWidgetId}',
+        snapshot.encode(),
+      );
+      if (chartPath != null) {
+        await HomeWidget.saveWidgetData<String>(
+          'widget_chart_path_${widget.appWidgetId}',
+          chartPath,
+        );
       }
 
       const channel = MethodChannel(
         'com.example.ingress_cell_score/widget_config',
       );
-      await channel.invokeMethod('finishConfig');
+      await channel.invokeMethod('finishConfig', {
+        'appWidgetId': widget.appWidgetId,
+      });
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)

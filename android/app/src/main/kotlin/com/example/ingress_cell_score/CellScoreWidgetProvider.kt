@@ -53,24 +53,32 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
             layoutId: Int = R.layout.cell_score_widget_medium
         ) {
             val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+            val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+
+            var specificCellId = prefs.getString("widget_cell_id_$appWidgetId", null)
+            if (specificCellId == null) {
+                specificCellId = flutterPrefs.getString("flutter.selected_cell_name", "NR02-GOLF-12") ?: "NR02-GOLF-12"
+                prefs.edit().putString("widget_cell_id_$appWidgetId", specificCellId).commit()
+            }
 
             var snapshotJson = prefs.getString("widget_snapshot_$appWidgetId", null)
             var chartPath = prefs.getString("widget_chart_path_$appWidgetId", null)
 
             if (snapshotJson == null) {
-                snapshotJson = prefs.getString("widget_snapshot", null)
-                chartPath = prefs.getString("widget_chart_path", null)
+                snapshotJson = prefs.getString("widget_snapshot", null) ?: flutterPrefs.getString("flutter.widget_snapshot", null)
+                chartPath = prefs.getString("widget_chart_path", null) ?: flutterPrefs.getString("flutter.widget_chart_path", null)
+
+                if (snapshotJson != null) {
+                    prefs.edit().putString("widget_snapshot_$appWidgetId", snapshotJson).commit()
+                }
+                if (chartPath != null) {
+                    prefs.edit().putString("widget_chart_path_$appWidgetId", chartPath).commit()
+                }
             }
 
-            if (snapshotJson == null) {
-                val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-                snapshotJson = flutterPrefs.getString("flutter.widget_snapshot", null)
-                chartPath = flutterPrefs.getString("flutter.widget_chart_path", null)
-            }
+            Log.d(TAG, "updateAppWidget [$appWidgetId, cell=$specificCellId]: snapshotJson=$snapshotJson, chartPath=$chartPath")
 
-            Log.d(TAG, "updateAppWidget [$appWidgetId]: snapshotJson=$snapshotJson, chartPath=$chartPath")
-
-            var cellName = "Ingress Cell Score"
+            var cellName = specificCellId
             var enlScore = "-"
             var resScore = "-"
             var diffStr = "Differenz: -"
@@ -80,7 +88,10 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
             if (snapshotJson != null) {
                 try {
                     val json = JSONObject(snapshotJson)
-                    cellName = json.optString("cellName", "Ingress Cell Score")
+                    val snapshotCellName = json.optString("cellName", "")
+                    if (snapshotCellName.isNotEmpty()) {
+                        cellName = snapshotCellName
+                    }
                     val enl = json.optInt("enlightened", -1)
                     val res = json.optInt("resistance", -1)
                     val diff = json.optInt("difference", 0)
@@ -95,8 +106,12 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error parsing snapshotJson", e)
-                    cellName = "Fehler beim Laden"
                 }
+            }
+
+            // Always ensure cellName matches specificCellId if configured
+            if (specificCellId != null) {
+                cellName = specificCellId
             }
 
             val views = RemoteViews(context.packageName, layoutId)
