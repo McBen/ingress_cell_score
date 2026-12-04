@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121212"
+    android:background="#070B12"
     android:orientation="vertical"
     android:padding="24dp"
     android:gravity="center">
@@ -10,19 +10,29 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Widget Cell auswählen"
-        android:textColor="#FFD700"
-        android:textSize="18sp"
+        android:text="Widget Cell konfigurieren"
+        android:textColor="#5FE3D2"
+        android:textSize="20sp"
         android:textStyle="bold"
+        android:layout_marginBottom="8dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Gib den S2 Level 6 Cell-Namen ein (z.B. NR02-GOLF-12):"
+        android:textColor="#8A9BB3"
+        android:textSize="13sp"
         android:layout_marginBottom="16dp" />
 
     <EditText
         android:id="@+id/widget_config_cell_input"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="NR02-GOLF-12"
+        android:background="#101826"
         android:textColor="#FFFFFF"
-        android:textColorHint="#888888"
+        android:textColorHint="#8A9BB3"
+        android:padding="16dp"
+        android:hint="NR02-GOLF-12"
         android:inputType="textCapCharacters"
         android:layout_marginBottom="24dp" />
 
@@ -32,6 +42,8 @@
         android:layout_height="wrap_content"
         android:text="Speichern &amp; Anwenden"
         android:backgroundTint="#5FE3D2"
-        android:textColor="#070B12" />
+        android:textColor="#070B12"
+        android:padding="14dp"
+        android:textStyle="bold" />
 
 </LinearLayout>
