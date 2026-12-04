@@ -35,6 +35,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     _scheduler = ScoreUpdateScheduler(
       repositoryProvider: () => ref.read(scoreRepositoryProvider.future),
       serviceProvider: () => ref.read(intelScoreServiceProvider),
+      sessionStorageProvider: () =>
+          ref.read(intelSessionStorageProvider).load(),
     );
     _scheduler?.start();
   }
@@ -46,6 +48,20 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   }
 
   Future<void> _syncWithIntel(BuildContext context, WidgetRef ref) async {
+    final hasSession = ref.read(hasIntelSessionProvider).asData?.value ?? false;
+    if (!hasSession) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Keine Login-Daten vorhanden. Bitte bei Intel einloggen.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
     final repository = await ref.read(scoreRepositoryProvider.future);
     final cell = await repository.selectedCell();
     if (cell == null) {
@@ -94,6 +110,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       );
       if (result != null) {
         await ref.read(intelSessionStorageProvider).save(result.$1, result.$2);
+        ref.invalidate(hasIntelSessionProvider);
         if (!context.mounted) return;
         try {
           final score = await service.fetchCellScore(
@@ -154,9 +171,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     final dashboard = ref.watch(dashboardProvider);
+    final hasSessionAsync = ref.watch(hasIntelSessionProvider);
+    final hasSession = hasSessionAsync.asData?.value ?? false;
 
     dashboard.whenData((data) {
-      if (data != null && data.cell.id != _lastAutoSyncedCellId) {
+      if (hasSession && data != null && data.cell.id != _lastAutoSyncedCellId) {
         final score = data.score;
         final now = DateTime.now();
         final currentCycle = Cycle.containing(now);
@@ -202,7 +221,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           ),
           data: (data) => data == null
               ? const _Message(text: 'Noch keine Cell ausgewählt.')
-              : _DashboardContent(data: data),
+              : _DashboardContent(data: data, hasSession: hasSession),
         ),
       ),
     );
@@ -210,9 +229,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 }
 
 class _DashboardContent extends ConsumerWidget {
-  const _DashboardContent({required this.data});
+  const _DashboardContent({required this.data, required this.hasSession});
 
   final DashboardData data;
+  final bool hasSession;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -222,6 +242,10 @@ class _DashboardContent extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (!hasSession) ...[
+          const _LoginRequiredBanner(),
+          const SizedBox(height: 16),
+        ],
         if (data.cell.isDemo) ...[
           const _DemoBanner(),
           const SizedBox(height: 12),
@@ -253,6 +277,75 @@ class _DashboardContent extends ConsumerWidget {
           _Metadata(score: score),
         ],
       ],
+    );
+  }
+}
+
+class _LoginRequiredBanner extends ConsumerWidget {
+  const _LoginRequiredBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Card(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: AppColors.warning),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.lock_outline, color: AppColors.warning),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Keine Intel-Anmeldedaten',
+                    style: TextStyle(
+                      color: AppColors.warning,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Um Cell-Scores von Ingress Intel abzurufen, ist eine Anmeldung erforderlich.',
+              style: TextStyle(color: AppColors.muted, fontSize: 13),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: () async {
+                final result = await Navigator.of(context)
+                    .push<(IntelSession, String)>(
+                      MaterialPageRoute(builder: (_) => const IntelLoginPage()),
+                    );
+                if (result != null) {
+                  await ref
+                      .read(intelSessionStorageProvider)
+                      .save(result.$1, result.$2);
+                  ref.invalidate(hasIntelSessionProvider);
+                  ref.invalidate(dashboardProvider);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Erfolgreich bei Intel eingeloggt.'),
+                      ),
+                    );
+                  }
+                }
+              },
+              icon: const Icon(Icons.login),
+              label: const Text('Bei Intel einloggen'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

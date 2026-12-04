@@ -23,6 +23,12 @@ final intelSessionStorageProvider = Provider<IntelSessionStorage>(
   (ref) => IntelSessionStorage(ref.watch(flutterSecureStorageProvider)),
 );
 
+final hasIntelSessionProvider = FutureProvider<bool>((ref) async {
+  final storage = ref.watch(intelSessionStorageProvider);
+  final session = await storage.load();
+  return session != null;
+});
+
 final intelScoreServiceProvider = Provider<IntelScoreService>(
   (ref) => IntelScoreServiceImpl(ref.watch(intelSessionStorageProvider)),
 );
@@ -33,7 +39,6 @@ final scoreRepositoryProvider = FutureProvider<ScoreRepository>((ref) async {
   ref.onDispose(database.close);
 
   final repository = SqliteScoreRepository(database);
-  // Meilenstein 1: Es gibt noch keine echte Datenquelle.
   await seedDemoDataIfEmpty(repository, DateTime.now());
   await WidgetSyncService.sync(repository);
   return repository;

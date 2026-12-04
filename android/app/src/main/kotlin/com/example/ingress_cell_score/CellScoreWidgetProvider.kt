@@ -56,15 +56,18 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
             val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
 
             var specificCellId = prefs.getString("widget_cell_id_$appWidgetId", null)
+            val globalCellId = flutterPrefs.getString("flutter.selected_cell_name", "NR02-GOLF-12") ?: "NR02-GOLF-12"
+
             if (specificCellId == null) {
-                specificCellId = flutterPrefs.getString("flutter.selected_cell_name", "NR02-GOLF-12") ?: "NR02-GOLF-12"
+                specificCellId = globalCellId
                 prefs.edit().putString("widget_cell_id_$appWidgetId", specificCellId).commit()
             }
 
             var snapshotJson = prefs.getString("widget_snapshot_$appWidgetId", null)
             var chartPath = prefs.getString("widget_chart_path_$appWidgetId", null)
 
-            if (snapshotJson == null) {
+            // Only fallback to global snapshot if this widget's cell matches the global app cell
+            if (snapshotJson == null && specificCellId == globalCellId) {
                 snapshotJson = prefs.getString("widget_snapshot", null) ?: flutterPrefs.getString("flutter.widget_snapshot", null)
                 chartPath = prefs.getString("widget_chart_path", null) ?: flutterPrefs.getString("flutter.widget_chart_path", null)
 
@@ -89,7 +92,8 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                 try {
                     val json = JSONObject(snapshotJson)
                     val snapshotCellName = json.optString("cellName", "")
-                    if (snapshotCellName.isNotEmpty()) {
+                    // Only use snapshot cellName if it matches specificCellId or if specificCellId is global
+                    if (snapshotCellName.isNotEmpty() && (snapshotCellName == specificCellId || specificCellId == globalCellId)) {
                         cellName = snapshotCellName
                     }
                     val enl = json.optInt("enlightened", -1)
@@ -109,7 +113,7 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                 }
             }
 
-            // Always ensure cellName matches specificCellId if configured
+            // Ensure cellName always reflects specificCellId for instance widgets
             if (specificCellId != null) {
                 cellName = specificCellId
             }
@@ -131,7 +135,7 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                 )
             } catch (_: Exception) {}
 
-            if (chartPath != null) {
+            if (specificCellId == globalCellId && chartPath != null) {
                 val bitmap = BitmapFactory.decodeFile(chartPath)
                 if (bitmap != null) {
                     try {
@@ -146,6 +150,7 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                     } catch (_: Exception) {}
                 }
             } else {
+                // For custom configured widgets without chart generated yet, hide chart image
                 try {
                     views.setViewVisibility(R.id.widget_chart_image, View.GONE)
                 } catch (_: Exception) {}

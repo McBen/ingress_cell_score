@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/widgets.dart';
 
+import '../../auth/data/intel_session_storage.dart';
 import '../../widget_sync/domain/widget_sync_service.dart';
 import 'cycle.dart';
 import 'intel_score_service.dart';
@@ -12,10 +13,12 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
   ScoreUpdateScheduler({
     required this.repositoryProvider,
     required this.serviceProvider,
+    required this.sessionStorageProvider,
   });
 
   final Future<ScoreRepository> Function() repositoryProvider;
   final IntelScoreService Function() serviceProvider;
+  final Future<StoredIntelSession?> Function() sessionStorageProvider;
 
   Timer? _timer;
   int _retryCount = 0;
@@ -46,6 +49,11 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
 
   Future<void> _checkAndUpdate() async {
     try {
+      final storedSession = await sessionStorageProvider();
+      if (storedSession == null) {
+        return; // No session, do not attempt update
+      }
+
       final repository = await repositoryProvider();
       final cell = await repository.selectedCell();
       if (cell == null || cell.isDemo) return;
