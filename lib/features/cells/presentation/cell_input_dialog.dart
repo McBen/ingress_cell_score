@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../score/presentation/providers.dart';
+import '../../widget_sync/domain/widget_sync_service.dart';
 import '../domain/cell.dart';
 import '../domain/cell_coordinate_calculator.dart';
 
@@ -74,7 +75,12 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
     builder: (context) => StatefulBuilder(
       builder: (context, setState) {
         final currentName = nameController.text.trim().toUpperCase();
-        final coords = CellCoordinateCalculator.locationFromName(currentName);
+        GeoLocation coords;
+        try {
+          coords = CellCoordinateCalculator.locationFromName(currentName);
+        } catch (_) {
+          coords = (lat: 0.0, lng: 0.0);
+        }
 
         void setDropdownsFromName(String name) {
           final cleaned = name.trim().toUpperCase();
@@ -438,6 +444,19 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
         );
         await repository.saveCell(cell);
         await repository.selectCell(cell.id);
+
+        try {
+          final service = ref.read(intelScoreServiceProvider);
+          final score = await service.fetchCellScore(
+            latitude: cell.latitude,
+            longitude: cell.longitude,
+          );
+          await repository.saveScore(score);
+          await WidgetSyncService.sync(repository);
+        } catch (_) {
+          await WidgetSyncService.sync(repository);
+        }
+
         ref.read(selectedCycleIdProvider.notifier).select(null);
         ref.invalidate(dashboardProvider);
         await ref.read(dashboardProvider.future);
