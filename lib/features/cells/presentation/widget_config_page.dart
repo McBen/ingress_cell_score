@@ -59,10 +59,14 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
   Future<void> _loadInitialCell() async {
     final repository = await ref.read(scoreRepositoryProvider.future);
     final currentCell = await repository.selectedCell();
-    if (currentCell != null && mounted) {
+    final name =
+        (currentCell == null || currentCell.name.toUpperCase().contains('DEMO'))
+        ? 'NR02-GOLF-12'
+        : currentCell.name;
+    if (mounted) {
       setState(() {
-        _nameController.text = currentCell.name;
-        _setDropdownsFromName(currentCell.name);
+        _nameController.text = name;
+        _setDropdownsFromName(name);
       });
     }
   }
@@ -148,7 +152,7 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
 
   Future<void> _saveAndFinish() async {
     final name = _nameController.text.trim().toUpperCase();
-    if (name.isEmpty) return;
+    if (name.isEmpty || !CellCoordinateCalculator.isValidName(name)) return;
 
     try {
       final coords = CellCoordinateCalculator.locationFromName(name);
@@ -218,6 +222,7 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
   @override
   Widget build(BuildContext context) {
     final currentName = _nameController.text.trim().toUpperCase();
+    final isValid = CellCoordinateCalculator.isValidName(currentName);
     GeoLocation coords;
     try {
       coords = CellCoordinateCalculator.locationFromName(currentName);
@@ -260,10 +265,13 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
               const SizedBox(height: 8),
               TextField(
                 controller: _nameController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Cell-Name',
                   hintText: 'NR02-GOLF-12',
-                  border: OutlineInputBorder(),
+                  errorText: isValid
+                      ? null
+                      : 'Ungültiger S2 Level 6 Zellenname',
+                  border: const OutlineInputBorder(),
                 ),
                 textCapitalization: TextCapitalization.characters,
                 onChanged: (val) {
@@ -454,7 +462,7 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
               ),
               const SizedBox(height: 24),
               FilledButton(
-                onPressed: _saveAndFinish,
+                onPressed: isValid ? _saveAndFinish : null,
                 child: const Text('Speichern & Anwenden'),
               ),
             ],

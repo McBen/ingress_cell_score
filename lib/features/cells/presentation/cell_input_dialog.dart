@@ -33,7 +33,10 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
   final currentCell = await repository.selectedCell();
   if (!context.mounted) return;
 
-  final initialName = currentCell?.name ?? 'NR02-GOLF-12';
+  final initialName =
+      (currentCell == null || currentCell.name.toUpperCase().contains('DEMO'))
+      ? 'NR02-GOLF-12'
+      : currentCell.name;
 
   String selectedFace = 'NR';
   String selectedNum1 = '02';
@@ -75,6 +78,7 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
     builder: (context) => StatefulBuilder(
       builder: (context, setState) {
         final currentName = nameController.text.trim().toUpperCase();
+        final isValid = CellCoordinateCalculator.isValidName(currentName);
         GeoLocation coords;
         try {
           coords = CellCoordinateCalculator.locationFromName(currentName);
@@ -220,10 +224,13 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
                 const SizedBox(height: 8),
                 TextField(
                   controller: nameController,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Cell-Name',
                     hintText: 'NR02-GOLF-12',
-                    border: OutlineInputBorder(),
+                    errorText: isValid
+                        ? null
+                        : 'Ungültiger S2 Level 6 Zellenname',
+                    border: const OutlineInputBorder(),
                   ),
                   textCapitalization: TextCapitalization.characters,
                   onChanged: (val) {
@@ -421,7 +428,7 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
               child: const Text('Abbrechen'),
             ),
             FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
+              onPressed: isValid ? () => Navigator.of(context).pop(true) : null,
               child: const Text('Auswählen'),
             ),
           ],
@@ -432,7 +439,7 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
 
   if (confirmed == true) {
     final name = nameController.text.trim().toUpperCase();
-    if (name.isNotEmpty) {
+    if (name.isNotEmpty && CellCoordinateCalculator.isValidName(name)) {
       try {
         final coords = CellCoordinateCalculator.locationFromName(name);
         final repository = await ref.read(scoreRepositoryProvider.future);

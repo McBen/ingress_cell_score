@@ -14,8 +14,22 @@ abstract final class CellCoordinateCalculator {
   static const List<String> faceNames = ['AF', 'AS', 'NR', 'PA', 'AM', 'ST'];
 
   static const List<String> codeWords = [
-    'ALPHA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT', 'GOLF', 'HOTEL',
-    'JULIET', 'KILO', 'LIMA', 'MIKE', 'NOVEMBER', 'PAPA', 'ROMEO', 'SIERRA', //
+    'ALPHA',
+    'BRAVO',
+    'CHARLIE',
+    'DELTA',
+    'ECHO',
+    'FOXTROT',
+    'GOLF',
+    'HOTEL',
+    'JULIET',
+    'KILO',
+    'LIMA',
+    'MIKE',
+    'NOVEMBER',
+    'PAPA',
+    'ROMEO',
+    'SIERRA', //
   ];
 
   static final RegExp _nameRegExp = RegExp(
@@ -33,6 +47,16 @@ abstract final class CellCoordinateCalculator {
     [(2, 2), (3, 3), (1, 2), (0, 1)],
     [(0, 0), (3, 2), (1, 3), (2, 3)],
   ];
+
+  /// Prüft, ob [name] ein gültiger S2 Level 6 Zellenname ist.
+  static bool isValidName(String name) {
+    try {
+      locationFromName(name);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Liefert den Mittelpunkt der Zelle [name].
   ///
