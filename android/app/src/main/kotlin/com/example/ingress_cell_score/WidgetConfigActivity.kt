@@ -1,65 +1,46 @@
 package com.example.ingress_cell_score
 
-import android.app.Activity
 import android.appwidget.AppWidgetManager
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Button
-import android.widget.EditText
-import android.widget.Toast
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
 
-class WidgetConfigActivity : Activity() {
+class WidgetConfigActivity : FlutterActivity() {
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    private val CHANNEL = "com.example.ingress_cell_score/widget_config"
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setResult(RESULT_CANCELED)
-
-        setContentView(R.layout.widget_config_activity)
-
         appWidgetId = intent?.extras?.getInt(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID
         ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
 
-        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
-            finish()
-            return
-        }
+        setResult(RESULT_CANCELED)
+        super.onCreate(savedInstanceState)
+    }
 
-        val prefs = getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-        val flutterPrefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+    override fun getInitialRoute(): String {
+        return "/widget_config?appWidgetId=$appWidgetId"
+    }
 
-        val defaultCell = flutterPrefs.getString("flutter.selected_cell_name", "NR02-GOLF-12") ?: "NR02-GOLF-12"
-
-        val editText = findViewById<EditText>(R.id.widget_config_cell_input)
-        editText.setText(defaultCell)
-
-        findViewById<Button>(R.id.widget_config_save_btn).setOnClickListener {
-            val cellName = editText.text.toString().trim().uppercase()
-            if (cellName.isNotEmpty()) {
-                prefs.edit().putString("widget_cell_id_$appWidgetId", cellName).apply()
-
-                val currentSnapshot = prefs.getString("widget_snapshot", null) ?: flutterPrefs.getString("flutter.widget_snapshot", null)
-                val currentChart = prefs.getString("widget_chart_path", null) ?: flutterPrefs.getString("flutter.widget_chart_path", null)
-
-                if (currentSnapshot != null) {
-                    prefs.edit().putString("widget_snapshot_$appWidgetId", currentSnapshot).apply()
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler(
+            object : MethodChannel.MethodCallHandler {
+                override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+                    if (call.method == "finishConfig") {
+                        val intent = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                        setResult(RESULT_OK, intent)
+                        finish()
+                        result.success(null)
+                    } else {
+                        result.notImplemented()
+                    }
                 }
-                if (currentChart != null) {
-                    prefs.edit().putString("widget_chart_path_$appWidgetId", currentChart).apply()
-                }
-
-                val appWidgetManager = AppWidgetManager.getInstance(this)
-                CellScoreWidgetProvider.updateAppWidget(this, appWidgetManager, appWidgetId)
-
-                val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                setResult(RESULT_OK, resultValue)
-                finish()
-            } else {
-                Toast.makeText(this, "Bitte einen gültigen Zellennamen eingeben", Toast.LENGTH_SHORT).show()
             }
-        }
+        )
     }
 }
