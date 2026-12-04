@@ -13,8 +13,8 @@ import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
 import '../domain/intel_score_service.dart';
 import '../domain/score_update_scheduler.dart';
+import 'cell_history_page.dart';
 import 'providers.dart';
-import 'widgets/cell_history_dialog.dart';
 import 'widgets/score_chart.dart';
 import 'widgets/score_summary.dart';
 
@@ -183,7 +183,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           IconButton(
             tooltip: 'Cycle-Historie',
             icon: const Icon(Icons.history),
-            onPressed: () => showCellHistoryDialog(context, ref),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const CellHistoryPage())),
           ),
         ],
       ),
