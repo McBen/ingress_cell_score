@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#121212"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:gravity="center">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Widget Cell auswählen"
+        android:textColor="#FFD700"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="16dp" />
+
+    <EditText
+        android:id="@+id/widget_config_cell_input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="NR02-GOLF-12"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#888888"
+        android:inputType="textCapCharacters"
+        android:layout_marginBottom="24dp" />
+
+    <Button
+        android:id="@+id/widget_config_save_btn"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Speichern &amp; Anwenden"
+        android:backgroundTint="#5FE3D2"
+        android:textColor="#070B12" />
+
+</LinearLayout>

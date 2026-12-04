@@ -45,8 +45,14 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
             layoutId: Int = R.layout.cell_score_widget_medium
         ) {
             val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-            var snapshotJson = prefs.getString("widget_snapshot", null)
-            var chartPath = prefs.getString("widget_chart_path", null)
+
+            var snapshotJson = prefs.getString("widget_snapshot_$appWidgetId", null)
+            var chartPath = prefs.getString("widget_chart_path_$appWidgetId", null)
+
+            if (snapshotJson == null) {
+                snapshotJson = prefs.getString("widget_snapshot", null)
+                chartPath = prefs.getString("widget_chart_path", null)
+            }
 
             if (snapshotJson == null) {
                 val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -54,7 +60,7 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                 chartPath = flutterPrefs.getString("flutter.widget_chart_path", null)
             }
 
-            Log.d(TAG, "updateAppWidget: snapshotJson=$snapshotJson, chartPath=$chartPath")
+            Log.d(TAG, "updateAppWidget [$appWidgetId]: snapshotJson=$snapshotJson, chartPath=$chartPath")
 
             var cellName = "Ingress Cell Score"
             var enlScore = "-"
@@ -122,10 +128,11 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                 } catch (_: Exception) {}
             }
 
-            val intent = Intent(context, MainActivity::class.java)
+            val intent = Intent(context, WidgetConfigActivity::class.java)
+            intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
             val pendingIntent = PendingIntent.getActivity(
                 context,
-                0,
+                appWidgetId,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
