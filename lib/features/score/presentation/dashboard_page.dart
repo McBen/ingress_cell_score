@@ -390,48 +390,53 @@ class _Metadata extends StatefulWidget {
 
 class _MetadataState extends State<_Metadata> {
   Timer? _timer;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // Nach dem Zurückkehren in die App sofort neu rechnen
+    _lifecycle = AppLifecycleListener(onResume: _tick);
+    _scheduleNextUpdate();
+  }
+
+  @override
+  void didUpdateWidget(_Metadata oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _scheduleNextUpdate(); // z. B. anderer Cycle ausgewählt
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    setState(() {});
     _scheduleNextUpdate();
   }
 
   void _scheduleNextUpdate() {
     _timer?.cancel();
-    if (!mounted) return;
-
     final next = widget.score.cycle.nextCheckpoint(DateTime.now());
     if (next == null) return;
 
-    final remaining = next.$2;
-    if (remaining.isNegative) return;
+    const minute = Duration.microsecondsPerMinute;
+    _timer = Timer(
+      Duration(microseconds: next.$2.inMicroseconds % minute) +
+          const Duration(milliseconds: 50),
+      _tick,
+    );
+  }
 
-    Duration delay;
-    if (remaining > const Duration(minutes: 30)) {
-      final excess = remaining - const Duration(minutes: 30);
-      final waitSeconds = excess.inSeconds > 1800 ? 1800 : excess.inSeconds;
-      delay = Duration(seconds: waitSeconds > 0 ? waitSeconds : 30);
-    } else {
-      int secondsUntilNextMinute = remaining.inSeconds % 60;
-      if (secondsUntilNextMinute == 0) {
-        secondsUntilNextMinute = 60;
-      }
-      delay = Duration(seconds: secondsUntilNextMinute + 1);
-    }
-
-    _timer = Timer(delay, () {
-      if (mounted) {
-        setState(() {
-          _scheduleNextUpdate();
-        });
-      }
-    });
+  String _countdown(Duration d) {
+    // Aufrunden: 4:59:30 wird als "5 h 0 min" angezeigt
+    final total = (d.inSeconds / 60).ceil();
+    final h = total ~/ 60;
+    final m = total % 60;
+    return h > 0 ? '$h h $m min' : '$m min';
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _lifecycle.dispose();
     super.dispose();
   }
 

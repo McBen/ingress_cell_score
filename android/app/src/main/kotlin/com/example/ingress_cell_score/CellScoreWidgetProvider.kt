@@ -11,6 +11,9 @@ import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
+import android.app.AlarmManager
+import android.text.format.DateFormat
+import java.util.Date
 
 open class CellScoreWidgetProvider : AppWidgetProvider() {
     open fun getLayoutId(): Int = R.layout.cell_score_widget_medium
@@ -21,7 +24,39 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         for (appWidgetId in appWidgetIds) {
-            updateAppWidget(context, appWidgetManager, appWidgetId, getLayoutId())
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            updateAppWidget(context, appWidgetManager, appWidgetId, layoutFor(options))
+        }
+
+        val next = (System.currentTimeMillis() / CHECKPOINT_MS + 1) * CHECKPOINT_MS
+        context.getSystemService(AlarmManager::class.java)
+            .set(AlarmManager.RTC, next + 1000, refreshIntent(context, appWidgetIds))
+    }
+
+    override fun onDisabled(context: Context) {
+        // Letztes Widget dieser Größe entfernt: Alarm abbestellen
+        context.getSystemService(AlarmManager::class.java)
+            .cancel(refreshIntent(context, intArrayOf()))
+    }
+
+    private fun refreshIntent(context: Context, ids: IntArray): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, javaClass)
+                .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    private fun layoutFor(options: Bundle): Int {
+        val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+        return when {
+            minWidth == 0 && minHeight == 0 -> getLayoutId()
+            minHeight >= 200 || minWidth >= 260 -> R.layout.cell_score_widget_large
+            minHeight >= 110 || minWidth >= 160 -> R.layout.cell_score_widget_medium
+            else -> R.layout.cell_score_widget_small
         }
     }
 
@@ -32,19 +67,12 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
         newOptions: Bundle
     ) {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
-        val minWidth = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-        val minHeight = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
-
-        val layoutId = when {
-            minHeight >= 200 || minWidth >= 260 -> R.layout.cell_score_widget_large
-            minHeight >= 110 || minWidth >= 160 -> R.layout.cell_score_widget_medium
-            else -> R.layout.cell_score_widget_small
-        }
-        updateAppWidget(context, appWidgetManager, appWidgetId, layoutId)
+        updateAppWidget(context, appWidgetManager, appWidgetId, layoutFor(newOptions))
     }
 
     companion object {
         private const val TAG = "CellScoreWidget"
+        const val CHECKPOINT_MS = 5L * 3600L * 1000L
 
         fun updateAppWidget(
             context: Context,
@@ -109,40 +137,18 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                     val historyCount = history?.length() ?: 0
 
                     if (cycleId != -1) {
-                        val startsAtMs = cycleId * 175L * 3600L * 1000L
-                        val checkpointIntervalMs = 5L * 3600L * 1000L
-                        val nowMs = java.lang.System.currentTimeMillis()
-                        var nextCp = -1
-                        var remainingMinutes = -1L
+                            val startsAtMs = cycleId * 175L * 3600L * 1000L
+                            val nowMs = System.currentTimeMillis()
+                            val nextCp =
+                                (1..35).firstOrNull { startsAtMs + it * CHECKPOINT_MS > nowMs }
 
-                        for (cp in 1..35) {
-                            val cpTimeMs = startsAtMs + cp * checkpointIntervalMs
-                            if (cpTimeMs > nowMs) {
-                                nextCp = cp
-                                remainingMinutes = (cpTimeMs - nowMs) / (60 * 1000)
-                                break
-                            }
-                        }
-
-                        if (nextCp != -1) {
-                            val timeStr = if (remainingMinutes <= 0) {
-                                "jetzt"
-                            } else if (remainingMinutes <= 30) {
-                                "$remainingMinutes Min."
+                            checkpointsInfo = if (nextCp != null) {
+                                val time = DateFormat.getTimeFormat(context)
+                                    .format(Date(startsAtMs + nextCp * CHECKPOINT_MS))
+                                "CP $nextCp um $time ($historyCount/35)"
                             } else {
-                                val stepMin = (remainingMinutes / 30) * 30
-                                val h = stepMin / 60
-                                val m = stepMin % 60
-                                if (h > 0) {
-                                    if (m > 0) "$h Std. $m Min." else "$h Std."
-                                } else {
-                                    "$m Min."
-                                }
+                                "Checkpoints: $historyCount / 35 (Beendet)"
                             }
-                            checkpointsInfo = "CP $nextCp in $timeStr ($historyCount/35)"
-                        } else {
-                            checkpointsInfo = "Checkpoints: $historyCount / 35 (Beendet)"
-                        }
                     } else if (history != null) {
                         checkpointsInfo = "Checkpoints: $historyCount / 35"
                     }
