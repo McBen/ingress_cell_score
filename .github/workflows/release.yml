@@ -31,7 +31,7 @@ jobs:
 
       - name: APK bauen
         run: >
-          flutter build apk --release --verbose
+          flutter build apk --release
           --build-name="${GITHUB_REF_NAME#v}"
           --build-number="${GITHUB_RUN_NUMBER}"
 
