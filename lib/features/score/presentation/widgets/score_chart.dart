@@ -88,46 +88,22 @@ class ScoreChart extends StatelessWidget {
   }
 
   List<double?> _calculateTrendSeries(Faction faction, int latest) {
-    final values = score.series(faction);
-    final points = <(int, double)>[];
-    for (var i = 0; i < values.length; i++) {
-      if (values[i] case final val?) {
-        points.add((i + 1, val.toDouble()));
-      }
-    }
-    if (points.isEmpty) return List.filled(Cycle.checkpointCount, null);
+    final values = score.series(faction).whereType<num>().toList();
+    final result = List<double?>.filled(Cycle.checkpointCount, null);
+    if (values.isEmpty) return result;
 
-    if (points.length == 1) {
-      final v = points.first.$2;
-      return List.filled(Cycle.checkpointCount, v);
-    }
+    final recent = values.sublist(math.max(0, values.length - 7))..sort();
+    final mid = recent.length ~/ 2;
+    final expected = recent.length.isOdd
+        ? recent[mid].toDouble()
+        : (recent[mid - 1] + recent[mid]) / 2;
 
-    double sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
-    final n = points.length;
-    for (final p in points) {
-      final x = p.$1.toDouble();
-      final y = p.$2;
-      sumX += x;
-      sumY += y;
-      sumXY += x * y;
-      sumX2 += x * x;
+    var sum = 0.0;
+    for (var i = 0; i < result.length; i++) {
+      sum += i < values.length ? values[i] : expected;
+      result[i] = sum / (i + 1);
     }
-
-    final denominator = (n * sumX2 - sumX * sumX);
-    double slope;
-    double intercept;
-    if (denominator.abs() < 1e-9) {
-      slope = 0;
-      intercept = sumY / n;
-    } else {
-      slope = (n * sumXY - sumX * sumY) / denominator;
-      intercept = (sumY - slope * sumX) / n;
-    }
-
-    return [
-      for (var cp = 1; cp <= Cycle.checkpointCount; cp++)
-        math.max(0.0, slope * cp + intercept),
-    ];
+    return result;
   }
 
   LineChartBarData _line(Faction faction, int latest, {required bool isTrend}) {
@@ -232,13 +208,24 @@ class ScoreChart extends StatelessWidget {
         ? Faction.enlightened
         : Faction.resistance;
     final cp = spot.x.round();
+    final value = spot.y.round();
     final header = isFirst
         ? 'CP $cp · ${formatDayTime(score.cycle.checkpointTime(cp))}\n'
         : '';
     return LineTooltipItem(
-      '$header${faction.label}: ${formatScore(spot.y.round())}',
+      '$header${faction.label}: ${formatScore(value)}${_delta(faction, cp, value)}',
       TextStyle(color: AppColors.of(faction), fontSize: 12),
     );
+  }
+
+  /// Veränderung zum vorherigen Checkpoint.
+  String _delta(Faction faction, int cp, int value) {
+    if (cp == 1) return ''; // kein Vorgänger
+
+    // Index 0 entspricht CP 1, der Vorgänger liegt also bei cp - 2.
+    final diff = value - score.series(faction)[cp - 2]!.round();
+    final sign = diff > 0 ? '+' : (diff < 0 ? '−' : '±');
+    return ' ($sign${formatScore(diff.abs())})';
   }
 }
 
