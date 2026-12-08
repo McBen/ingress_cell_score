@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
@@ -377,22 +379,73 @@ class _CyclePicker extends ConsumerWidget {
   }
 }
 
-class _Metadata extends StatelessWidget {
+class _Metadata extends StatefulWidget {
   const _Metadata({required this.score});
 
   final CellScore score;
 
   @override
+  State<_Metadata> createState() => _MetadataState();
+}
+
+class _MetadataState extends State<_Metadata> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleNextUpdate();
+  }
+
+  void _scheduleNextUpdate() {
+    _timer?.cancel();
+    if (!mounted) return;
+
+    final next = widget.score.cycle.nextCheckpoint(DateTime.now());
+    if (next == null) return;
+
+    final remaining = next.$2;
+    if (remaining.isNegative) return;
+
+    Duration delay;
+    if (remaining > const Duration(minutes: 30)) {
+      final excess = remaining - const Duration(minutes: 30);
+      final waitSeconds = excess.inSeconds > 1800 ? 1800 : excess.inSeconds;
+      delay = Duration(seconds: waitSeconds > 0 ? waitSeconds : 30);
+    } else {
+      int secondsUntilNextMinute = remaining.inSeconds % 60;
+      if (secondsUntilNextMinute == 0) {
+        secondsUntilNextMinute = 60;
+      }
+      delay = Duration(seconds: secondsUntilNextMinute + 1);
+    }
+
+    _timer = Timer(delay, () {
+      if (mounted) {
+        setState(() {
+          _scheduleNextUpdate();
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     const style = TextStyle(color: AppColors.muted);
     final now = DateTime.now();
-    final next = score.cycle.nextCheckpoint(now);
+    final next = widget.score.cycle.nextCheckpoint(now);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Checkpoints: ${score.checkpoints.length} von '
+          'Checkpoints: ${widget.score.checkpoints.length} von '
           '${Cycle.checkpointCount}',
           style: style,
         ),
@@ -403,7 +456,10 @@ class _Metadata extends StatelessWidget {
           )
         else
           const Text('Cycle beendet', style: style),
-        Text('Datenstand: ${formatDayTime(score.updatedAt)}', style: style),
+        Text(
+          'Datenstand: ${formatDayTime(widget.score.updatedAt)}',
+          style: style,
+        ),
       ],
     );
   }
