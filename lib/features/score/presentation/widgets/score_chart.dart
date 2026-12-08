@@ -38,9 +38,9 @@ class ScoreChart extends StatelessWidget {
         const Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _LegendEntry(faction: Faction.enlightened, dashed: false),
+            _LegendEntry(faction: Faction.enlightened),
             SizedBox(width: 20),
-            _LegendEntry(faction: Faction.resistance, dashed: true),
+            _LegendEntry(faction: Faction.resistance),
           ],
         ),
         const SizedBox(height: 12),
@@ -72,8 +72,10 @@ class ScoreChart extends StatelessWidget {
               ),
               lineTouchData: _touch(),
               lineBarsData: [
-                _line(Faction.enlightened, latest.checkpoint),
-                _line(Faction.resistance, latest.checkpoint, dash: [7, 4]),
+                _line(Faction.enlightened, latest.checkpoint, isTrend: false),
+                _line(Faction.resistance, latest.checkpoint, isTrend: false),
+                _line(Faction.enlightened, latest.checkpoint, isTrend: true),
+                _line(Faction.resistance, latest.checkpoint, isTrend: true),
               ],
             ),
           ),
@@ -86,9 +88,54 @@ class ScoreChart extends StatelessWidget {
     );
   }
 
-  LineChartBarData _line(Faction faction, int latest, {List<int>? dash}) {
-    final color = AppColors.of(faction);
+  List<double?> _calculateTrendSeries(Faction faction, int latest) {
     final values = score.series(faction);
+    final points = <(int, double)>[];
+    for (var i = 0; i < values.length; i++) {
+      if (values[i] case final val?) {
+        points.add((i + 1, val.toDouble()));
+      }
+    }
+    if (points.isEmpty) return List.filled(Cycle.checkpointCount, null);
+
+    if (points.length == 1) {
+      final v = points.first.$2;
+      return List.filled(Cycle.checkpointCount, v);
+    }
+
+    double sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+    final n = points.length;
+    for (final p in points) {
+      final x = p.$1.toDouble();
+      final y = p.$2;
+      sumX += x;
+      sumY += y;
+      sumXY += x * y;
+      sumX2 += x * x;
+    }
+
+    final denominator = (n * sumX2 - sumX * sumX);
+    double slope;
+    double intercept;
+    if (denominator.abs() < 1e-9) {
+      slope = 0;
+      intercept = sumY / n;
+    } else {
+      slope = (n * sumXY - sumX * sumY) / denominator;
+      intercept = (sumY - slope * sumX) / n;
+    }
+
+    return [
+      for (var cp = 1; cp <= Cycle.checkpointCount; cp++)
+        math.max(0.0, slope * cp + intercept),
+    ];
+  }
+
+  LineChartBarData _line(Faction faction, int latest, {required bool isTrend}) {
+    final color = AppColors.of(faction);
+    final values = isTrend
+        ? _calculateTrendSeries(faction, latest)
+        : score.series(faction);
     return LineChartBarData(
       spots: [
         for (var i = 0; i < values.length; i++)
@@ -97,10 +144,11 @@ class ScoreChart extends StatelessWidget {
           else
             FlSpot.nullSpot,
       ],
-      color: color,
-      barWidth: 2,
-      dashArray: dash,
+      color: color.withValues(alpha: isTrend ? 0.6 : 1.0),
+      barWidth: isTrend ? 1 : 2,
+      dashArray: isTrend ? [3, 3] : null,
       dotData: FlDotData(
+        show: !isTrend,
         getDotPainter: (spot, percent, bar, index) {
           final isLatest = spot.x.round() == latest;
           return FlDotCirclePainter(
@@ -158,16 +206,23 @@ class ScoreChart extends StatelessWidget {
         maxContentWidth: 180,
         tooltipBorderRadius: BorderRadius.circular(8),
         getTooltipColor: (_) => AppColors.background,
-        getTooltipItems: (spots) => [
-          for (var i = 0; i < spots.length; i++)
-            _tooltipItem(spots[i], isFirst: i == 0),
-        ],
+        getTooltipItems: (spots) {
+          final mainSpots = spots
+              .where((s) => s.barIndex == 0 || s.barIndex == 1)
+              .toList();
+          return [
+            for (var i = 0; i < mainSpots.length; i++)
+              _tooltipItem(mainSpots[i], isFirst: i == 0),
+          ];
+        },
       ),
     );
   }
 
   LineTooltipItem _tooltipItem(LineBarSpot spot, {required bool isFirst}) {
-    final faction = Faction.values[spot.barIndex];
+    final faction = spot.barIndex == 0
+        ? Faction.enlightened
+        : Faction.resistance;
     final cp = spot.x.round();
     final header = isFirst
         ? 'CP $cp · ${formatDayTime(score.cycle.checkpointTime(cp))}\n'
@@ -180,20 +235,16 @@ class ScoreChart extends StatelessWidget {
 }
 
 class _LegendEntry extends StatelessWidget {
-  const _LegendEntry({required this.faction, required this.dashed});
+  const _LegendEntry({required this.faction});
 
   final Faction faction;
-  final bool dashed;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          dashed ? '- - -' : '———',
-          style: TextStyle(color: AppColors.of(faction)),
-        ),
+        Text('———', style: TextStyle(color: AppColors.of(faction))),
         const SizedBox(width: 6),
         Text(faction.label),
       ],
