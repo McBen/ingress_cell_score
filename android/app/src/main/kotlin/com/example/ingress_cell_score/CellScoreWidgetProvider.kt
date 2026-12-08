@@ -173,7 +173,7 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                 )
             } catch (_: Exception) {}
 
-            if (specificCellId == globalCellId && chartPath != null) {
+            if (chartPath != null) {
                 val bitmap = BitmapFactory.decodeFile(chartPath)
                 if (bitmap != null) {
                     try {
@@ -188,7 +188,7 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                     } catch (_: Exception) {}
                 }
             } else {
-                // For custom configured widgets without chart generated yet, hide chart image
+                // For widgets without chart generated yet, hide chart image
                 try {
                     views.setViewVisibility(R.id.widget_chart_image, View.GONE)
                 } catch (_: Exception) {}
