@@ -99,9 +99,9 @@ void main() {
       // Geräteuhr geht drei Minuten nach.
       expect(
         Cycle.forSnapshot(
-          fetchedAt: cycle.checkpointTime(2).subtract(
-                const Duration(minutes: 3),
-              ),
+          fetchedAt: cycle
+              .checkpointTime(2)
+              .subtract(const Duration(minutes: 3)),
           highestCheckpoint: 2,
         ),
         cycle,
@@ -153,5 +153,23 @@ void main() {
     expect(formatScore(-1000), '-1.000');
     expect(formatCompact(1500), '1,5k');
     expect(formatCompact(20000), '20k');
+  });
+
+  test('Nächster Checkpoint und Zeitformat', () {
+    const cycle = Cycle(2850);
+    final timeBeforeCp1 = cycle.startsAt.add(const Duration(hours: 2));
+    final next = cycle.nextCheckpoint(timeBeforeCp1);
+    expect(next, isNotNull);
+    expect(next!.$1, 1);
+    expect(next.$2, const Duration(hours: 3));
+    expect(formatTimeUntil(next.$2), '3 Std. 0 Min.');
+
+    final timeBeforeCp1Min = cycle
+        .checkpointTime(1)
+        .subtract(const Duration(minutes: 15));
+    final next1 = cycle.nextCheckpoint(timeBeforeCp1Min);
+    expect(next1!.$1, 1);
+    expect(next1.$2, const Duration(minutes: 15));
+    expect(formatTimeUntil(next1.$2), '15 Min.');
   });
 }

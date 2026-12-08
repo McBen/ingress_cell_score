@@ -385,6 +385,9 @@ class _Metadata extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const style = TextStyle(color: AppColors.muted);
+    final now = DateTime.now();
+    final next = score.cycle.nextCheckpoint(now);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -393,6 +396,13 @@ class _Metadata extends StatelessWidget {
           '${Cycle.checkpointCount}',
           style: style,
         ),
+        if (next != null)
+          Text(
+            'Nächster Checkpoint (CP ${next.$1}): in ${formatTimeUntil(next.$2)}',
+            style: style,
+          )
+        else
+          const Text('Cycle beendet', style: style),
         Text('Datenstand: ${formatDayTime(score.updatedAt)}', style: style),
       ],
     );

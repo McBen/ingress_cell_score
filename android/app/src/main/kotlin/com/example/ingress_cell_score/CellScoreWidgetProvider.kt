@@ -104,9 +104,47 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                     diffStr = if (diff > 0) "ENL +$diff" else if (diff < 0) "RES +${-diff}" else "Gleichstand"
                     isDemo = json.optBoolean("isDemo", false)
 
+                    val cycleId = json.optInt("cycleId", -1)
                     val history = json.optJSONArray("history")
-                    if (history != null) {
-                        checkpointsInfo = "Checkpoints: ${history.length()} / 35"
+                    val historyCount = history?.length() ?: 0
+
+                    if (cycleId != -1) {
+                        val startsAtMs = cycleId * 175L * 3600L * 1000L
+                        val checkpointIntervalMs = 5L * 3600L * 1000L
+                        val nowMs = java.lang.System.currentTimeMillis()
+                        var nextCp = -1
+                        var remainingMinutes = -1L
+
+                        for (cp in 1..35) {
+                            val cpTimeMs = startsAtMs + cp * checkpointIntervalMs
+                            if (cpTimeMs > nowMs) {
+                                nextCp = cp
+                                remainingMinutes = (cpTimeMs - nowMs) / (60 * 1000)
+                                break
+                            }
+                        }
+
+                        if (nextCp != -1) {
+                            val timeStr = if (remainingMinutes <= 0) {
+                                "jetzt"
+                            } else if (remainingMinutes <= 30) {
+                                "$remainingMinutes Min."
+                            } else {
+                                val stepMin = (remainingMinutes / 30) * 30
+                                val h = stepMin / 60
+                                val m = stepMin % 60
+                                if (h > 0) {
+                                    if (m > 0) "$h Std. $m Min." else "$h Std."
+                                } else {
+                                    "$m Min."
+                                }
+                            }
+                            checkpointsInfo = "CP $nextCp in $timeStr ($historyCount/35)"
+                        } else {
+                            checkpointsInfo = "Checkpoints: $historyCount / 35 (Beendet)"
+                        }
+                    } else if (history != null) {
+                        checkpointsInfo = "Checkpoints: $historyCount / 35"
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error parsing snapshotJson", e)

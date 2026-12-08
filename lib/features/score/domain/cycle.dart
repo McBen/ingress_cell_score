@@ -36,9 +36,9 @@ class Cycle {
   final int id;
 
   DateTime get startsAt => DateTime.fromMillisecondsSinceEpoch(
-        id * duration.inMilliseconds,
-        isUtc: true,
-      );
+    id * duration.inMilliseconds,
+    isUtc: true,
+  );
 
   /// Gleichzeitig der Zeitpunkt von Checkpoint 35.
   DateTime get endsAt => startsAt.add(duration);
@@ -57,9 +57,21 @@ class Cycle {
 
   /// Anzahl der Checkpoints, deren Zeitpunkt bei [now] erreicht ist.
   int elapsedCheckpoints(DateTime now) {
-    final elapsed = now.difference(startsAt).inMilliseconds ~/
+    final elapsed =
+        now.difference(startsAt).inMilliseconds ~/
         checkpointInterval.inMilliseconds;
     return elapsed.clamp(0, checkpointCount);
+  }
+
+  /// Ermittelt den nächsten anstehenden Checkpoint und die verbleibende Zeit.
+  (int checkpoint, Duration remaining)? nextCheckpoint(DateTime now) {
+    for (var cp = 1; cp <= checkpointCount; cp++) {
+      final time = checkpointTime(cp);
+      if (time.isAfter(now)) {
+        return (cp, time.difference(now));
+      }
+    }
+    return null;
   }
 
   @override

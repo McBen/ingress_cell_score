@@ -38,3 +38,15 @@ String formatDayTime(DateTime time) {
   final t = time.toLocal();
   return '${_two(t.day)}.${_two(t.month)}. ${_two(t.hour)}:${_two(t.minute)}';
 }
+
+/// Verbleibende Zeit bis zum Checkpoint minutenaugenau formatiert.
+String formatTimeUntil(Duration duration) {
+  if (duration.isNegative) return '0 Min.';
+  final hours = duration.inHours;
+  final minutes = duration.inMinutes.remainder(60);
+  if (hours > 0) {
+    return '$hours Std. $minutes Min.';
+  } else {
+    return '$minutes Min.';
+  }
+}
