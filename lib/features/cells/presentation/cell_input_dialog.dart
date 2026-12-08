@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
@@ -28,15 +31,43 @@ const _codeWords = [
   'SIERRA',
 ];
 
+Future<String?> _guessCellByIp() async {
+  try {
+    final response = await http
+        .get(Uri.parse('http://ip-api.com/json/'))
+        .timeout(const Duration(seconds: 3));
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['status'] == 'success') {
+        final lat = (data['lat'] as num?)?.toDouble();
+        final lng = (data['lon'] as num?)?.toDouble();
+        if (lat != null && lng != null) {
+          return CellCoordinateCalculator.nameFromLocation((
+            lat: lat,
+            lng: lng,
+          ));
+        }
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
 Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
   final repository = await ref.read(scoreRepositoryProvider.future);
   final currentCell = await repository.selectedCell();
   if (!context.mounted) return;
 
-  final initialName =
-      (currentCell == null || currentCell.name.toUpperCase().contains('DEMO'))
-      ? 'NR02-GOLF-12'
-      : currentCell.name;
+  String initialName = 'NR02-GOLF-12';
+  if (currentCell == null || currentCell.name.toUpperCase().contains('DEMO')) {
+    final guessed = await _guessCellByIp();
+    if (!context.mounted) return;
+    if (guessed != null && CellCoordinateCalculator.isValidName(guessed)) {
+      initialName = guessed;
+    }
+  } else {
+    initialName = currentCell.name;
+  }
 
   String selectedFace = 'NR';
   String selectedNum1 = '02';
