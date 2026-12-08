@@ -10,8 +10,7 @@ import '../../domain/cycle.dart';
 import '../../domain/faction.dart';
 import 'chart_scale.dart';
 
-/// Verlauf beider Fraktionen über Checkpoint 1 bis 35. Fehlende Checkpoints
-/// unterbrechen die Linie.
+/// Verlauf beider Fraktionen über Checkpoint 1 bis 35.
 class ScoreChart extends StatelessWidget {
   const ScoreChart({required this.score, super.key});
 
@@ -200,6 +199,13 @@ class ScoreChart extends StatelessWidget {
 
   LineTouchData _touch() {
     return LineTouchData(
+      getTouchedSpotIndicator: (barData, spotIndexes) {
+        // Trendlinien sind die gestrichelten: keine Hilfslinie, kein Punkt
+        if (barData.dashArray != null) {
+          return List.filled(spotIndexes.length, null);
+        }
+        return defaultTouchedIndicators(barData, spotIndexes);
+      },
       touchTooltipData: LineTouchTooltipData(
         fitInsideHorizontally: true,
         fitInsideVertically: true,
@@ -207,13 +213,15 @@ class ScoreChart extends StatelessWidget {
         tooltipBorderRadius: BorderRadius.circular(8),
         getTooltipColor: (_) => AppColors.background,
         getTooltipItems: (spots) {
-          final mainSpots = spots
-              .where((s) => s.barIndex == 0 || s.barIndex == 1)
-              .toList();
-          return [
-            for (var i = 0; i < mainSpots.length; i++)
-              _tooltipItem(mainSpots[i], isFirst: i == 0),
-          ];
+          var isFirst = true;
+          return spots.map((spot) {
+            // Trendlinien (2 und 3) ausblenden, aber nicht aus der Liste entfernen
+            if (spot.barIndex > 1) return null;
+
+            final item = _tooltipItem(spot, isFirst: isFirst);
+            isFirst = false;
+            return item;
+          }).toList();
         },
       ),
     );
