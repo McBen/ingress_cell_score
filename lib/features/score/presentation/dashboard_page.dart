@@ -392,7 +392,9 @@ class _CycleHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                isCurrent ? 'Aktueller Cycle' : 'Cycle ${cycle.id} (vergangen)',
+                isCurrent
+                    ? 'Aktueller Cycle ${cycle.yearCycleName}'
+                    : 'Cycle ${cycle.yearCycleName} (vergangen)',
                 style: TextStyle(
                   color: isCurrent ? AppColors.muted : AppColors.warning,
                   fontSize: 12,

@@ -168,7 +168,7 @@ class _HistoryChart extends StatelessWidget {
                   return SideTitleWidget(
                     meta: meta,
                     child: Text(
-                      'C${chronologicalCycles[idx].id}',
+                      'C${chronologicalCycles[idx].yearCycle.number}',
                       style: const TextStyle(
                         color: AppColors.muted,
                         fontSize: 10,
@@ -237,7 +237,7 @@ class _CycleHistoryCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Cycle ${cycle.id}',
+                    'Cycle ${cycle.yearCycleName}',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,

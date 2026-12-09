@@ -45,6 +45,32 @@ class Cycle {
 
   Cycle get previous => Cycle(id - 1);
 
+  /// Jahr und laufende Nummer des Cycles innerhalb dieses Jahres.
+  ///
+  /// Die Nummer zählt die 175-h-Cycles seit Jahresbeginn (lokale Zeit, wie
+  /// `getFullYear()` / `new Date(year, 0)` in JavaScript). Gleiche Logik wie
+  /// `toString()` in IITC (`yyyy.cycle`).
+  ({int year, int number}) get yearCycle {
+    final start = startsAt.toLocal();
+    var year = start.year;
+
+    int cyclesBeforeYear(int y) =>
+        DateTime(y).millisecondsSinceEpoch ~/ duration.inMilliseconds;
+
+    var number = id - cyclesBeforeYear(year);
+    if (number < 0) {
+      year--;
+      number = id - cyclesBeforeYear(year);
+    }
+    return (year: year, number: number);
+  }
+
+  /// Anzeigename im Format `yyyy.n`, z. B. `2026.47`.
+  String get yearCycleName {
+    final c = yearCycle;
+    return '${c.year}.${c.number}';
+  }
+
   DateTime checkpointTime(int checkpoint) {
     RangeError.checkValueInInterval(
       checkpoint,
