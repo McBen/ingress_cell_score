@@ -5,12 +5,19 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
 import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
+import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 import android.app.AlarmManager
 import android.text.format.DateFormat
 import java.util.Date
@@ -54,6 +61,8 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
         val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
         return when {
             minWidth == 0 && minHeight == 0 -> getLayoutId()
+            // One row tall (any width): compact layout
+            minHeight in 1 until COMPACT_MAX_HEIGHT_DP -> R.layout.cell_score_widget_small
             minHeight >= 200 || minWidth >= 260 -> R.layout.cell_score_widget_large
             minHeight >= 110 || minWidth >= 160 -> R.layout.cell_score_widget_medium
             else -> R.layout.cell_score_widget_small
@@ -73,6 +82,79 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val TAG = "CellScoreWidget"
         const val CHECKPOINT_MS = 5L * 3600L * 1000L
+        private const val CHECKPOINT_COUNT = 35
+
+        // Compact (one-row) layout thresholds, in dp as reported by the launcher
+        private const val COMPACT_MAX_HEIGHT_DP = 90
+        private const val COMPACT_CHECKPOINT_MIN_DP = 150 // ~3 cells
+        private const val COMPACT_CHART_MIN_DP = 230 // ~4 cells
+
+        private val COLOR_ENL = Color.parseColor("#FF00FF66")
+        private val COLOR_RES = Color.parseColor("#FF00CCFF")
+        private val COLOR_MUTED = Color.parseColor("#FF9E9E9E")
+
+        /** 123456 -> "123k", 1234567 -> "1.2M" */
+        private fun formatCompact(n: Int): String = when {
+            n >= 1_000_000 -> String.format(Locale.getDefault(), "%.1fM", n / 1_000_000.0)
+            n >= 1_000 -> "${n / 1_000}k"
+            else -> n.toString()
+        }
+
+        /**
+         * Minimal chart: ENL and RES lines only, transparent background, no axes.
+         * X positions follow the checkpoint index (35 points), like the big chart.
+         */
+        private fun sparkline(history: JSONArray, widthPx: Int, heightPx: Int, strokePx: Float): Bitmap? {
+            val n = history.length()
+            if (n < 2) return null
+
+            var min = Long.MAX_VALUE
+            var max = Long.MIN_VALUE
+            for (i in 0 until n) {
+                val row = history.optJSONArray(i) ?: continue
+                for (col in 1..2) {
+                    val v = row.optLong(col, -1)
+                    if (v < 0) continue
+                    if (v < min) min = v
+                    if (v > max) max = v
+                }
+            }
+            if (min == Long.MAX_VALUE) return null
+            val range = if (max > min) (max - min).toFloat() else 1f
+
+            val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+
+            fun drawSeries(col: Int, color: Int) {
+                val path = Path()
+                var started = false
+                for (i in 0 until n) {
+                    val row = history.optJSONArray(i) ?: continue
+                    val v = row.optLong(col, -1)
+                    if (v < 0) continue
+                    val x = i / (CHECKPOINT_COUNT - 1f) * widthPx
+                    val y = heightPx - strokePx - (v - min) / range * (heightPx - 2 * strokePx)
+                    if (!started) {
+                        path.moveTo(x, y)
+                        started = true
+                    } else {
+                        path.lineTo(x, y)
+                    }
+                }
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = strokePx
+                    strokeCap = Paint.Cap.ROUND
+                    strokeJoin = Paint.Join.ROUND
+                    this.color = color
+                }
+                canvas.drawPath(path, paint)
+            }
+
+            drawSeries(1, COLOR_ENL)
+            drawSeries(2, COLOR_RES)
+            return bitmap
+        }
 
         fun updateAppWidget(
             context: Context,
@@ -116,6 +198,13 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
             var checkpointsInfo = "Checkpoints: -"
             var isDemo = false
 
+            // Compact (one-row) layout
+            val compact = layoutId == R.layout.cell_score_widget_small
+            var leadText = "-"
+            var leadColor = COLOR_MUTED
+            var compactCheckpoint = "-"
+            var historyArray: JSONArray? = null
+
             if (snapshotJson != null) {
                 try {
                     val json = JSONObject(snapshotJson)
@@ -131,24 +220,37 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                     if (res >= 0) resScore = res.toString()
                     diffStr = if (diff > 0) "ENL +$diff" else if (diff < 0) "RES +${-diff}" else "Gleichstand"
                     isDemo = json.optBoolean("isDemo", false)
+                    leadText = when {
+                        diff > 0 -> "ENL +${formatCompact(diff)}"
+                        diff < 0 -> "RES +${formatCompact(-diff)}"
+                        else -> "Gleichstand"
+                    }
+                    leadColor = when {
+                        diff > 0 -> COLOR_ENL
+                        diff < 0 -> COLOR_RES
+                        else -> COLOR_MUTED
+                    }
 
                     val cycleId = json.optInt("cycleId", -1)
                     val history = json.optJSONArray("history")
                     val historyCount = history?.length() ?: 0
+                    historyArray = history
 
                     if (cycleId != -1) {
-                            val startsAtMs = cycleId * 175L * 3600L * 1000L
-                            val nowMs = System.currentTimeMillis()
-                            val nextCp =
-                                (1..35).firstOrNull { startsAtMs + it * CHECKPOINT_MS > nowMs }
+                        val startsAtMs = cycleId * 175L * 3600L * 1000L
+                        val nowMs = System.currentTimeMillis()
+                        val nextCp =
+                            (1..35).firstOrNull { startsAtMs + it * CHECKPOINT_MS > nowMs }
 
-                            checkpointsInfo = if (nextCp != null) {
-                                val time = DateFormat.getTimeFormat(context)
-                                    .format(Date(startsAtMs + nextCp * CHECKPOINT_MS))
-                                "CP $nextCp um $time ($historyCount/35)"
-                            } else {
-                                "Checkpoints: $historyCount / 35 (Beendet)"
-                            }
+                        checkpointsInfo = if (nextCp != null) {
+                            val time = DateFormat.getTimeFormat(context)
+                                .format(Date(startsAtMs + nextCp * CHECKPOINT_MS))
+                            compactCheckpoint = "CP $nextCp\n$time"
+                            "CP $nextCp um $time ($historyCount/35)"
+                        } else {
+                            compactCheckpoint = "Cycle\nbeendet"
+                            "Checkpoints: $historyCount / 35 (Beendet)"
+                        }
                     } else if (history != null) {
                         checkpointsInfo = "Checkpoints: $historyCount / 35"
                     }
@@ -179,7 +281,8 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                 )
             } catch (_: Exception) {}
 
-            if (chartPath != null) {
+            // The compact layout draws its own sparkline below
+            if (!compact && chartPath != null) {
                 val bitmap = BitmapFactory.decodeFile(chartPath)
                 if (bitmap != null) {
                     try {
@@ -198,6 +301,38 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                 try {
                     views.setViewVisibility(R.id.widget_chart_image, View.GONE)
                 } catch (_: Exception) {}
+            }
+
+            if (compact) {
+                val minWidth = appWidgetManager.getAppWidgetOptions(appWidgetId)
+                    .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+                val showCheckpoint = minWidth == 0 || minWidth >= COMPACT_CHECKPOINT_MIN_DP
+                val showChart = minWidth == 0 || minWidth >= COMPACT_CHART_MIN_DP
+
+                views.setTextViewText(R.id.widget_diff, leadText)
+                views.setTextColor(R.id.widget_diff, leadColor)
+                views.setTextViewText(R.id.widget_checkpoints_info, compactCheckpoint)
+                views.setViewVisibility(
+                    R.id.widget_checkpoints_info,
+                    if (showCheckpoint) View.VISIBLE else View.GONE
+                )
+
+                val density = context.resources.displayMetrics.density
+                val history = historyArray
+                val spark = if (showChart && history != null) {
+                    sparkline(
+                        history,
+                        (72 * density).toInt(),
+                        (26 * density).toInt(),
+                        1.5f * density
+                    )
+                } else null
+                if (spark != null) {
+                    views.setImageViewBitmap(R.id.widget_chart_image, spark)
+                    views.setViewVisibility(R.id.widget_chart_image, View.VISIBLE)
+                } else {
+                    views.setViewVisibility(R.id.widget_chart_image, View.GONE)
+                }
             }
 
             val intent = Intent(context, WidgetConfigActivity::class.java)

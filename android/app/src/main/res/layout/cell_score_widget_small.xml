@@ -1,81 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  One-row widget (about 4x1):
+  [ cell name / lead ]  [ sparkline ]  [ CP n / time ]
+  The sparkline and the checkpoint column are hidden by the provider when the
+  widget is too narrow (see COMPACT_* constants in CellScoreWidgetProvider).
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121212"
-    android:clickable="true"
-    android:focusable="true"
-    android:orientation="vertical"
-    android:padding="8dp">
-
-    <TextView
-        android:id="@+id/widget_cell_name"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Ingress Cell"
-        android:textColor="#FFD700"
-        android:textSize="12sp"
-        android:textStyle="bold"
-        android:maxLines="1"
-        android:ellipsize="end" />
+    android:background="@drawable/widget_compact_background"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="10dp"
+    android:paddingTop="4dp"
+    android:paddingRight="10dp"
+    android:paddingBottom="4dp">
 
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="horizontal">
+        android:orientation="vertical">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
             <TextView
+                android:id="@+id/widget_cell_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ENL"
-                android:textColor="#00FF66"
-                android:textSize="10sp" />
-            <TextView
-                android:id="@+id/widget_enl_score"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="-"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_demo_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="4dp"
+                android:text="DEMO"
+                android:textColor="#FFFFB300"
+                android:textSize="8sp"
+                android:visibility="gone" />
         </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="0dp"
+        <TextView
+            android:id="@+id/widget_diff"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="end"
-            android:orientation="vertical">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="RES"
-                android:textColor="#00CCFF"
-                android:textSize="10sp" />
-            <TextView
-                android:id="@+id/widget_res_score"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="-"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#FF9E9E9E"
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
+    <ImageView
+        android:id="@+id/widget_chart_image"
+        android:layout_width="72dp"
+        android:layout_height="26dp"
+        android:layout_marginLeft="8dp"
+        android:layout_marginRight="8dp"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
     <TextView
-        android:id="@+id/widget_diff"
+        android:id="@+id/widget_checkpoints_info"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Differenz: -"
-        android:textColor="#AAAAAA"
+        android:gravity="end"
+        android:maxLines="2"
+        android:textColor="#FF9E9E9E"
         android:textSize="10sp" />
 
+    <!-- The provider also sets these; they are not shown in the compact layout. -->
+    <TextView
+        android:id="@+id/widget_enl_score"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/widget_res_score"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
 </LinearLayout>
