@@ -30,6 +30,8 @@ class DashboardPage extends ConsumerStatefulWidget {
 class _DashboardPageState extends ConsumerState<DashboardPage> {
   ScoreUpdateScheduler? _scheduler;
   String? _lastAutoSyncedCellId;
+  Timer? _cycleTimer;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
@@ -41,12 +43,33 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           ref.read(intelSessionStorageProvider).load(),
     );
     _scheduler?.start();
+
+    // Die Startseite zeigt immer den aktuellen Cycle; ältere Cycles werden
+    // über die Historie gewählt und gelten nur bis zur Rückkehr in die App
+    // bzw. bis zum Cycle-Wechsel.
+    _lifecycle = AppLifecycleListener(onResume: _ensureCurrentCycle);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _ensureCurrentCycle());
   }
 
   @override
   void dispose() {
     _scheduler?.stop();
+    _cycleTimer?.cancel();
+    _lifecycle.dispose();
     super.dispose();
+  }
+
+  void _ensureCurrentCycle() {
+    if (!mounted) return;
+    final current = Cycle.containing(DateTime.now());
+    ref.read(selectedCycleIdProvider.notifier).select(current.id);
+
+    // Beim nächsten Cycle-Wechsel erneut umschalten.
+    _cycleTimer?.cancel();
+    _cycleTimer = Timer(
+      current.endsAt.difference(DateTime.now()) + const Duration(seconds: 1),
+      _ensureCurrentCycle,
+    );
   }
 
   Future<void> _syncWithIntel(BuildContext context, WidgetRef ref) async {
@@ -181,12 +204,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         final score = data.score;
         final now = DateTime.now();
         final currentCycle = Cycle.containing(now);
-        final expectedElapsed = currentCycle.elapsedCheckpoints(now);
-        final recordedCount = score?.checkpoints.length ?? 0;
 
+        // Nur abrufen, wenn der letzte Abruf den aktuellen Checkpoint
+        // (Unixzeit / 5 h) noch nicht enthält.
         if (score == null ||
-            recordedCount == 0 ||
-            (score.cycle == currentCycle && recordedCount < expectedElapsed)) {
+            (score.cycle == currentCycle &&
+                ScoreUpdateScheduler.checkpointIndex(score.updatedAt) <
+                    ScoreUpdateScheduler.checkpointIndex(now))) {
           _lastAutoSyncedCellId = data.cell.id;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
@@ -262,11 +286,11 @@ class _DashboardContent extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 8),
+        _CycleHeader(cycle: score?.cycle ?? Cycle.containing(DateTime.now())),
+        const SizedBox(height: 12),
         if (score == null)
           const Text('Für diese Cell sind noch keine Scores gespeichert.')
         else ...[
-          _CyclePicker(cycles: data.cycles, selected: score.cycle),
-          const SizedBox(height: 12),
           ScoreSummary(score: score),
           const SizedBox(height: 12),
           Card(
@@ -352,28 +376,43 @@ class _LoginRequiredBanner extends ConsumerWidget {
   }
 }
 
-class _CyclePicker extends ConsumerWidget {
-  const _CyclePicker({required this.cycles, required this.selected});
+class _CycleHeader extends StatelessWidget {
+  const _CycleHeader({required this.cycle});
 
-  final List<Cycle> cycles;
-  final Cycle selected;
-
-  static String _label(Cycle c) =>
-      '${formatDayTime(c.startsAt)} – ${formatDayTime(c.endsAt)}';
+  final Cycle cycle;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
+  Widget build(BuildContext context) {
+    final isCurrent = cycle == Cycle.containing(DateTime.now());
+
+    return Row(
       children: [
-        for (final cycle in cycles)
-          ChoiceChip(
-            label: Text(_label(cycle)),
-            selected: cycle == selected,
-            onSelected: (_) =>
-                ref.read(selectedCycleIdProvider.notifier).select(cycle.id),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isCurrent ? 'Aktueller Cycle' : 'Cycle ${cycle.id} (vergangen)',
+                style: TextStyle(
+                  color: isCurrent ? AppColors.muted : AppColors.warning,
+                  fontSize: 12,
+                ),
+              ),
+              Text(
+                '${formatDayTime(cycle.startsAt)} – '
+                '${formatDayTime(cycle.endsAt)}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ],
           ),
+        ),
+        const SizedBox(width: 8),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const CellHistoryPage())),
+          icon: const Icon(Icons.history),
+          label: const Text('Historie'),
+        ),
       ],
     );
   }
