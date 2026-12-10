@@ -472,14 +472,6 @@ class _MetadataState extends State<_Metadata> {
     );
   }
 
-  String _countdown(Duration d) {
-    // Aufrunden: 4:59:30 wird als "5 h 0 min" angezeigt
-    final total = (d.inSeconds / 60).ceil();
-    final h = total ~/ 60;
-    final m = total % 60;
-    return h > 0 ? '$h h $m min' : '$m min';
-  }
-
   @override
   void dispose() {
     _timer?.cancel();
