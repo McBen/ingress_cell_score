@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
@@ -9,8 +8,7 @@ import '../../../core/format/formatters.dart';
 import '../../auth/domain/intel_session.dart';
 import '../../auth/presentation/intel_login_page.dart';
 import '../../cells/presentation/cell_input_dialog.dart';
-import '../../widget_sync/domain/widget_chart_generator.dart';
-import '../../widget_sync/domain/widget_snapshot.dart';
+import '../../widget_sync/domain/widget_sync_service.dart';
 import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
 import '../domain/intel_score_service.dart';
@@ -107,23 +105,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       );
       await repository.saveScore(score);
 
-      try {
-        final snapshot = WidgetSnapshot.fromCellScore(score);
-        final chartPath = await WidgetChartGenerator.generate(snapshot);
-        await HomeWidget.saveWidgetData<String>(
-          'widget_snapshot',
-          snapshot.encode(),
-        );
-        if (chartPath != null) {
-          await HomeWidget.saveWidgetData<String>(
-            'widget_chart_path',
-            chartPath,
-          );
-        }
-        await HomeWidget.updateWidget(androidName: 'CellSmallWidgetProvider');
-        await HomeWidget.updateWidget(androidName: 'CellMediumWidgetProvider');
-        await HomeWidget.updateWidget(androidName: 'CellLargeWidgetProvider');
-      } catch (_) {}
+      // Same path as the scheduler: updates the global AND all per-widget snapshots
+      await WidgetSyncService.sync(repository);
 
       ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
       ref.invalidate(dashboardProvider);
@@ -144,29 +127,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           );
           await repository.saveScore(score);
 
-          try {
-            final snapshot = WidgetSnapshot.fromCellScore(score);
-            final chartPath = await WidgetChartGenerator.generate(snapshot);
-            await HomeWidget.saveWidgetData<String>(
-              'widget_snapshot',
-              snapshot.encode(),
-            );
-            if (chartPath != null) {
-              await HomeWidget.saveWidgetData<String>(
-                'widget_chart_path',
-                chartPath,
-              );
-            }
-            await HomeWidget.updateWidget(
-              androidName: 'CellSmallWidgetProvider',
-            );
-            await HomeWidget.updateWidget(
-              androidName: 'CellMediumWidgetProvider',
-            );
-            await HomeWidget.updateWidget(
-              androidName: 'CellLargeWidgetProvider',
-            );
-          } catch (_) {}
+          await WidgetSyncService.sync(repository);
 
           ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
           ref.invalidate(dashboardProvider);

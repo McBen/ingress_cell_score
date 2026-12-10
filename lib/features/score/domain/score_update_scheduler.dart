@@ -136,7 +136,12 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
       // Only fetch if the last refresh happened before the current checkpoint.
       final needsUpdate =
           lastUpdate == null || checkpointIndex(lastUpdate) < currentIndex;
-      if (!needsUpdate) return;
+      if (!needsUpdate) {
+        // No request needed. Only local work: make sure the widgets show what
+        // is stored (e.g. after the app was in the background).
+        await WidgetSyncService.sync(repository);
+        return;
+      }
 
       // Visibility may have changed while we were loading from storage.
       if (!_isVisible) return;
