@@ -83,6 +83,15 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
         private const val TAG = "CellScoreWidget"
         const val CHECKPOINT_MS = 5L * 3600L * 1000L
         private const val CHECKPOINT_COUNT = 35
+        private const val CYCLE_MS = CHECKPOINT_COUNT * CHECKPOINT_MS
+
+        /** Higher = newer: cycle first, then number of recorded checkpoints. */
+        private fun snapshotRank(json: String): Long = try {
+            val o = JSONObject(json)
+            o.optLong("cycleId", -1L) * 100L + (o.optJSONArray("history")?.length() ?: 0)
+        } catch (_: Exception) {
+            -1L
+        }
 
         // Compact (one-row) layout thresholds, in dp as reported by the launcher
         private const val COMPACT_MAX_HEIGHT_DP = 90
@@ -176,16 +185,23 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
             var snapshotJson = prefs.getString("widget_snapshot_$appWidgetId", null)
             var chartPath = prefs.getString("widget_chart_path_$appWidgetId", null)
 
-            // Only fallback to global snapshot if this widget's cell matches the global app cell
-            if (snapshotJson == null && specificCellId == globalCellId) {
-                snapshotJson = prefs.getString("widget_snapshot", null) ?: flutterPrefs.getString("flutter.widget_snapshot", null)
-                chartPath = prefs.getString("widget_chart_path", null) ?: flutterPrefs.getString("flutter.widget_chart_path", null)
+            // Use the app's global snapshot if this widget has none, or if the global one is
+            // newer (higher cycle, or same cycle with more checkpoints). Only for the app's cell.
+            if (specificCellId == globalCellId) {
+                val globalJson = prefs.getString("widget_snapshot", null)
+                    ?: flutterPrefs.getString("flutter.widget_snapshot", null)
+                if (globalJson != null &&
+                    (snapshotJson == null || snapshotRank(globalJson) > snapshotRank(snapshotJson))
+                ) {
+                    snapshotJson = globalJson
+                    chartPath = prefs.getString("widget_chart_path", null)
+                        ?: flutterPrefs.getString("flutter.widget_chart_path", null)
+                                ?: chartPath
 
-                if (snapshotJson != null) {
-                    prefs.edit().putString("widget_snapshot_$appWidgetId", snapshotJson).commit()
-                }
-                if (chartPath != null) {
-                    prefs.edit().putString("widget_chart_path_$appWidgetId", chartPath).commit()
+                    prefs.edit().putString("widget_snapshot_$appWidgetId", globalJson).commit()
+                    if (chartPath != null) {
+                        prefs.edit().putString("widget_chart_path_$appWidgetId", chartPath).commit()
+                    }
                 }
             }
 
@@ -202,8 +218,18 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
             val compact = layoutId == R.layout.cell_score_widget_small
             var leadText = "-"
             var leadColor = COLOR_MUTED
-            var compactCheckpoint = "-"
             var historyArray: JSONArray? = null
+
+            // The current cycle and its next checkpoint come from the clock, never from the
+            // snapshot: a stale snapshot must not change which cycle the widget describes.
+            val nowMs = System.currentTimeMillis()
+            val currentCycleId = nowMs / CYCLE_MS
+            val currentCycleStartMs = currentCycleId * CYCLE_MS
+            val nextCp = (1..CHECKPOINT_COUNT).first { currentCycleStartMs + it * CHECKPOINT_MS > nowMs }
+            val nextCpTime = DateFormat.getTimeFormat(context)
+                .format(Date(currentCycleStartMs + nextCp * CHECKPOINT_MS))
+            var compactCheckpoint = "CP $nextCp\n$nextCpTime"
+            checkpointsInfo = "CP $nextCp um $nextCpTime (-/35)"
 
             if (snapshotJson != null) {
                 try {
@@ -231,28 +257,19 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                         else -> COLOR_MUTED
                     }
 
-                    val cycleId = json.optInt("cycleId", -1)
+                    val snapshotCycleId = json.optLong("cycleId", -1L)
                     val history = json.optJSONArray("history")
-                    val historyCount = history?.length() ?: 0
-                    historyArray = history
+                    // Snapshot of an earlier cycle: its scores are old, mark them as such
+                    val outdated = snapshotCycleId != -1L && snapshotCycleId < currentCycleId
 
-                    if (cycleId != -1) {
-                        val startsAtMs = cycleId * 175L * 3600L * 1000L
-                        val nowMs = System.currentTimeMillis()
-                        val nextCp =
-                            (1..35).firstOrNull { startsAtMs + it * CHECKPOINT_MS > nowMs }
-
-                        checkpointsInfo = if (nextCp != null) {
-                            val time = DateFormat.getTimeFormat(context)
-                                .format(Date(startsAtMs + nextCp * CHECKPOINT_MS))
-                            compactCheckpoint = "CP $nextCp\n$time"
-                            "CP $nextCp um $time ($historyCount/35)"
-                        } else {
-                            compactCheckpoint = "Cycle\nbeendet"
-                            "Checkpoints: $historyCount / 35 (Beendet)"
-                        }
-                    } else if (history != null) {
-                        checkpointsInfo = "Checkpoints: $historyCount / 35"
+                    if (outdated) {
+                        diffStr += " (alt)"
+                        leadText += " (alt)"
+                        leadColor = COLOR_MUTED
+                    } else {
+                        historyArray = history
+                        val historyCount = history?.length()
+                        checkpointsInfo = "CP $nextCp um $nextCpTime (${historyCount ?: "-"}/35)"
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error parsing snapshotJson", e)
