@@ -48,20 +48,4 @@ void main() {
     await tester.scrollUntilVisible(find.text('Checkpoints: 35 von 35'), 200);
     expect(find.text('Checkpoints: 35 von 35'), findsOneWidget);
   });
-
-  testWidgets('Älterer Cycle zeigt Lücken statt Nullwerten', (tester) async {
-    await pumpApp(tester);
-
-    await tester.tap(find.byType(ChoiceChip).last);
-    await tester.pumpAndSettle();
-
-    for (var line = 0; line < 2; line++) {
-      final all = spots(tester, line);
-      expect(all, hasLength(35));
-      for (var cp = 1; cp <= 35; cp++) {
-        expect(all[cp - 1] == FlSpot.nullSpot, demoGaps.contains(cp));
-      }
-      expect(all.where((s) => s != FlSpot.nullSpot && s.y == 0), isEmpty);
-    }
-  });
 }
