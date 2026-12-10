@@ -4,6 +4,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/widgets.dart';
 
 import '../../auth/data/intel_session_storage.dart';
+import '../../cells/domain/cell_coordinate_calculator.dart';
 import '../../widget_sync/domain/widget_sync_service.dart';
 import 'cycle.dart';
 import 'intel_score_service.dart';
@@ -122,45 +123,70 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
       if (storedSession == null) return; // No session, do not attempt update
 
       final repository = await repositoryProvider();
-      final cell = await repository.selectedCell();
-      if (cell == null || cell.isDemo) return;
-
       final now = DateTime.now();
       final currentCycle = Cycle.containing(now);
       if (currentCycle.elapsedCheckpoints(now) == 0) return;
-
-      final score = await repository.loadScore(cell.id, currentCycle);
-      final lastUpdate = score?.updatedAt;
       final currentIndex = checkpointIndex(now);
 
-      // Only fetch if the last refresh happened before the current checkpoint.
-      final needsUpdate =
-          lastUpdate == null || checkpointIndex(lastUpdate) < currentIndex;
-      if (!needsUpdate) {
-        // No request needed. Only local work: make sure the widgets show what
-        // is stored (e.g. after the app was in the background).
+      // Cells to keep fresh: the app's selected cell plus every cell that a
+      // home-screen widget shows (each widget can have its own cell).
+      final targets = <String, ({double lat, double lng})>{};
+      final selected = await repository.selectedCell();
+      if (selected != null && !selected.isDemo) {
+        targets[selected.id] = (
+          lat: selected.latitude,
+          lng: selected.longitude,
+        );
+      }
+      for (final cellId in await WidgetSyncService.widgetCellIds()) {
+        if (targets.containsKey(cellId) ||
+            !CellCoordinateCalculator.isValidName(cellId)) {
+          continue;
+        }
+        final location = CellCoordinateCalculator.locationFromName(cellId);
+        targets[cellId] = (lat: location.lat, lng: location.lng);
+      }
+      if (targets.isEmpty) return;
+
+      var fetched = 0;
+      try {
+        for (final entry in targets.entries) {
+          final score = await repository.loadScore(entry.key, currentCycle);
+          final lastUpdate = score?.updatedAt;
+
+          // Only fetch if the last refresh happened before the current checkpoint.
+          if (lastUpdate != null &&
+              checkpointIndex(lastUpdate) >= currentIndex) {
+            continue;
+          }
+
+          // Visibility may have changed while we were loading from storage.
+          if (!_isVisible) return;
+
+          developer.log(
+            'AutoSync: ${entry.key} is older than checkpoint $currentIndex. '
+            'Fetching from Intel...',
+            name: 'AutoSync',
+          );
+          final fetchedScore = await serviceProvider().fetchCellScore(
+            latitude: entry.value.lat,
+            longitude: entry.value.lng,
+          );
+          await repository.saveScore(fetchedScore);
+          fetched++;
+        }
+      } finally {
+        // Local only: make widgets show what is stored, also after a partial
+        // failure or when no request was needed.
         await WidgetSyncService.sync(repository);
-        return;
       }
 
-      // Visibility may have changed while we were loading from storage.
-      if (!_isVisible) return;
-
-      developer.log(
-        'AutoSync: Last refresh is older than checkpoint $currentIndex. '
-        'Fetching from Intel...',
-        name: 'AutoSync',
-      );
-
-      final service = serviceProvider();
-      final fetchedScore = await service.fetchCellScore(
-        latitude: cell.latitude,
-        longitude: cell.longitude,
-      );
-      await repository.saveScore(fetchedScore);
-      await WidgetSyncService.sync(repository);
-
-      developer.log('AutoSync: Successfully updated scores.', name: 'AutoSync');
+      if (fetched > 0) {
+        developer.log(
+          'AutoSync: Successfully updated $fetched cell(s).',
+          name: 'AutoSync',
+        );
+      }
       _retryCount = 0;
     } catch (e) {
       failed = true;

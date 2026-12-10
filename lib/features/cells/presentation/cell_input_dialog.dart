@@ -53,13 +53,29 @@ Future<String?> _guessCellByIp() async {
   return null;
 }
 
-Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
+/// Opens the cell picker.
+///
+/// Without [appWidgetId] the chosen cell becomes the app's selected cell.
+/// With [appWidgetId] only that home-screen widget is assigned to the cell
+/// (the app's own selection stays untouched), and the dialog starts with the
+/// cell this widget currently shows.
+Future<void> showCellInputDialog(
+  BuildContext context,
+  WidgetRef ref, {
+  int? appWidgetId,
+}) async {
   final repository = await ref.read(scoreRepositoryProvider.future);
   final currentCell = await repository.selectedCell();
+  final widgetCellId = appWidgetId == null
+      ? null
+      : await WidgetSyncService.cellOfWidget(appWidgetId);
   if (!context.mounted) return;
 
   String initialName = 'NR02-GOLF-12';
-  if (currentCell == null || currentCell.name.toUpperCase().contains('DEMO')) {
+  if (widgetCellId != null) {
+    initialName = widgetCellId;
+  } else if (currentCell == null ||
+      currentCell.name.toUpperCase().contains('DEMO')) {
     final guessed = await _guessCellByIp();
     if (!context.mounted) return;
     if (guessed != null && CellCoordinateCalculator.isValidName(guessed)) {
@@ -221,7 +237,11 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
         }
 
         return AlertDialog(
-          title: const Text('Ingress Cell auswählen'),
+          title: Text(
+            appWidgetId == null
+                ? 'Ingress Cell auswählen'
+                : 'Cell für dieses Widget',
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -481,7 +501,11 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
           longitude: coords.lng,
         );
         await repository.saveCell(cell);
-        await repository.selectCell(cell.id);
+        if (appWidgetId == null) {
+          await repository.selectCell(cell.id);
+        } else {
+          await WidgetSyncService.assignCell(appWidgetId, cell.id);
+        }
 
         try {
           final service = ref.read(intelScoreServiceProvider);
@@ -495,9 +519,11 @@ Future<void> showCellInputDialog(BuildContext context, WidgetRef ref) async {
           await WidgetSyncService.sync(repository);
         }
 
-        ref.read(selectedCycleIdProvider.notifier).select(null);
-        ref.invalidate(dashboardProvider);
-        await ref.read(dashboardProvider.future);
+        if (appWidgetId == null) {
+          ref.read(selectedCycleIdProvider.notifier).select(null);
+          ref.invalidate(dashboardProvider);
+          await ref.read(dashboardProvider.future);
+        }
         if (context.mounted) {
           ScaffoldMessenger.of(
             context,

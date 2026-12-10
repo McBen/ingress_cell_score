@@ -5,6 +5,46 @@ import 'widget_chart_generator.dart';
 import 'widget_snapshot.dart';
 
 class WidgetSyncService {
+  static const _idsKey = 'configured_widget_ids';
+
+  /// Ids of all placed widgets (comma separated list, also kept up to date
+  /// by the Android provider).
+  static Future<Set<int>> configuredWidgetIds() async {
+    final raw = await HomeWidget.getWidgetData<String>(_idsKey);
+    if (raw == null || raw.isEmpty) return <int>{};
+    return raw
+        .split(',')
+        .map((e) => int.tryParse(e.trim()) ?? 0)
+        .where((e) => e != 0)
+        .toSet();
+  }
+
+  /// The cell a single widget is assigned to, or null if none yet.
+  static Future<String?> cellOfWidget(int widgetId) async {
+    final cell = await HomeWidget.getWidgetData<String>(
+      'widget_cell_id_$widgetId',
+    );
+    return (cell == null || cell.isEmpty) ? null : cell;
+  }
+
+  /// Distinct cells shown by all placed widgets.
+  static Future<Set<String>> widgetCellIds() async {
+    final cells = <String>{};
+    for (final id in await configuredWidgetIds()) {
+      final cell = await cellOfWidget(id);
+      if (cell != null) cells.add(cell);
+    }
+    return cells;
+  }
+
+  /// Assigns [cellId] to one widget and makes sure it gets synced.
+  static Future<void> assignCell(int widgetId, String cellId) async {
+    await HomeWidget.saveWidgetData<String>('widget_cell_id_$widgetId', cellId);
+    final ids = await configuredWidgetIds()
+      ..add(widgetId);
+    await HomeWidget.saveWidgetData<String>(_idsKey, ids.join(','));
+  }
+
   static Future<void> sync(ScoreRepository repository) async {
     try {
       // 1. Sync global selected cell
@@ -50,7 +90,10 @@ class WidgetSyncService {
               final score = await repository.loadScore(cellId, cycles.first);
               if (score != null) {
                 final snapshot = WidgetSnapshot.fromCellScore(score);
-                final chartPath = await WidgetChartGenerator.generate(snapshot);
+                final chartPath = await WidgetChartGenerator.generate(
+                  snapshot,
+                  key: '$widgetId',
+                );
 
                 await HomeWidget.saveWidgetData<String>(
                   'widget_snapshot_$widgetId',

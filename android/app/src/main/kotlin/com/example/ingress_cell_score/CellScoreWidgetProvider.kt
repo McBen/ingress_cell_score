@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -38,6 +39,20 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
         val next = (System.currentTimeMillis() / CHECKPOINT_MS + 1) * CHECKPOINT_MS
         context.getSystemService(AlarmManager::class.java)
             .set(AlarmManager.RTC, next + 1000, refreshIntent(context, appWidgetIds))
+    }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        // Forget removed widgets so they are no longer synced / fetched
+        val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+        val ids = readWidgetIds(prefs)
+        val edit = prefs.edit()
+        for (id in appWidgetIds) {
+            ids.remove(id.toString())
+            edit.remove("widget_cell_id_$id")
+            edit.remove("widget_snapshot_$id")
+            edit.remove("widget_chart_path_$id")
+        }
+        edit.putString(WIDGET_IDS_KEY, ids.joinToString(",")).apply()
     }
 
     override fun onDisabled(context: Context) {
@@ -83,6 +98,19 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
         private const val TAG = "CellScoreWidget"
         const val CHECKPOINT_MS = 5L * 3600L * 1000L
         private const val CHECKPOINT_COUNT = 35
+        private const val WIDGET_IDS_KEY = "configured_widget_ids"
+
+        private fun readWidgetIds(prefs: SharedPreferences): MutableSet<String> =
+            prefs.getString(WIDGET_IDS_KEY, "").orEmpty()
+                .split(',').map { it.trim() }.filter { it.isNotEmpty() }.toMutableSet()
+
+        /** Makes sure the Dart side (WidgetSyncService) knows this widget. */
+        private fun registerWidgetId(prefs: SharedPreferences, id: Int) {
+            val ids = readWidgetIds(prefs)
+            if (ids.add(id.toString())) {
+                prefs.edit().putString(WIDGET_IDS_KEY, ids.joinToString(",")).apply()
+            }
+        }
         private const val CYCLE_MS = CHECKPOINT_COUNT * CHECKPOINT_MS
 
         /** Higher = newer: cycle first, then number of recorded checkpoints. */
@@ -187,8 +215,23 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                 prefs.edit().putString("widget_cell_id_$appWidgetId", specificCellId).commit()
             }
 
+            registerWidgetId(prefs, appWidgetId)
+
             var snapshotJson = prefs.getString("widget_snapshot_$appWidgetId", null)
             var chartPath = prefs.getString("widget_chart_path_$appWidgetId", null)
+
+            // Snapshot of a different cell (widget was re-assigned): do not show it
+            if (snapshotJson != null) {
+                val snapshotCell = try {
+                    JSONObject(snapshotJson).optString("cellName", "")
+                } catch (_: Exception) {
+                    ""
+                }
+                if (snapshotCell.isNotEmpty() && !snapshotCell.equals(specificCellId, ignoreCase = true)) {
+                    snapshotJson = null
+                    chartPath = null
+                }
+            }
 
             // Use the app's global snapshot if this widget has none, or if the global one is
             // newer (higher cycle, or same cycle with more checkpoints). Only for the app's cell.

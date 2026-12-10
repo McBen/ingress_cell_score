@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,8 +46,52 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     // Die Startseite zeigt immer den aktuellen Cycle; ältere Cycles werden
     // über die Historie gewählt und gelten nur bis zur Rückkehr in die App
     // bzw. bis zum Cycle-Wechsel.
-    _lifecycle = AppLifecycleListener(onResume: _ensureCurrentCycle);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _ensureCurrentCycle());
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _ensureCurrentCycle();
+        _handleWidgetConfig();
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _ensureCurrentCycle();
+      _handleWidgetConfig();
+    });
+  }
+
+  static const _widgetChannel = MethodChannel(
+    'com.example.ingress_cell_score/widget_config',
+  );
+  bool _configuringWidget = false;
+
+  /// A click on a widget's cell name starts the app with that widget's id
+  /// (WidgetConfigActivity -> MainActivity). Ask for it on start and on every
+  /// resume (a running app receives the new intent just before resuming),
+  /// let the user pick the cell for just that widget, then go back to the
+  /// home screen.
+  Future<void> _handleWidgetConfig() async {
+    if (_configuringWidget || !mounted) return;
+
+    int? widgetId;
+    try {
+      widgetId = await _widgetChannel.invokeMethod<int>('getWidgetId');
+    } on MissingPluginException {
+      return;
+    } on PlatformException {
+      return;
+    }
+    if (widgetId == null || widgetId <= 0 || !mounted) return;
+
+    _configuringWidget = true;
+    try {
+      await showCellInputDialog(context, ref, appWidgetId: widgetId);
+    } finally {
+      _configuringWidget = false;
+      try {
+        await _widgetChannel.invokeMethod<void>('finishConfig', {
+          'appWidgetId': widgetId,
+        });
+      } catch (_) {}
+    }
   }
 
   @override

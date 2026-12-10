@@ -7,7 +7,12 @@ import 'package:path_provider/path_provider.dart';
 import 'widget_snapshot.dart';
 
 class WidgetChartGenerator {
-  static Future<String?> generate(WidgetSnapshot snapshot) async {
+  /// [key] keeps one chart file per target (`global` or a widget id). With a
+  /// single shared file, every widget showed the chart that was written last.
+  static Future<String?> generate(
+    WidgetSnapshot snapshot, {
+    String key = 'global',
+  }) async {
     if (snapshot.history.isEmpty) return null;
 
     const width = 300.0;
@@ -89,7 +94,8 @@ class WidgetChartGenerator {
 
     final buffer = byteData.buffer.asUint8List();
     final tempDir = await getTemporaryDirectory();
-    final file = File('${tempDir.path}/widget_chart.png');
+    final safeKey = key.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    final file = File('${tempDir.path}/widget_chart_$safeKey.png');
     await file.writeAsBytes(buffer);
     return file.path;
   }
