@@ -19,7 +19,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 import android.app.AlarmManager
-import android.text.format.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
 
 open class CellScoreWidgetProvider : AppWidgetProvider() {
@@ -96,7 +96,12 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
         // Compact (one-row) layout thresholds, in dp as reported by the launcher
         private const val COMPACT_MAX_HEIGHT_DP = 90
         private const val COMPACT_CHECKPOINT_MIN_DP = 150 // ~3 cells
-        private const val COMPACT_CHART_MIN_DP = 230 // ~4 cells
+        private const val COMPACT_CHART_MIN_WIDTH_DP = 48f // hide the sparkline below this width
+        private const val COMPACT_PADDING_DP = 20f // 2 x 10dp, see cell_score_widget_small.xml
+        private const val COMPACT_CHART_MARGIN_DP = 16f // 2 x 8dp around the sparkline
+
+        /** IITC's signature yellow */
+        private val COLOR_IITC_YELLOW = Color.parseColor("#FFFFCE00")
 
         private val COLOR_ENL = Color.parseColor("#FF00FF66")
         private val COLOR_RES = Color.parseColor("#FF00CCFF")
@@ -226,7 +231,8 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
             val currentCycleId = nowMs / CYCLE_MS
             val currentCycleStartMs = currentCycleId * CYCLE_MS
             val nextCp = (1..CHECKPOINT_COUNT).first { currentCycleStartMs + it * CHECKPOINT_MS > nowMs }
-            val nextCpTime = DateFormat.getTimeFormat(context)
+            // Always 24 h, regardless of the system clock setting
+            val nextCpTime = SimpleDateFormat("HH:mm", Locale.getDefault())
                 .format(Date(currentCycleStartMs + nextCp * CHECKPOINT_MS))
             var compactCheckpoint = "CP $nextCp\n$nextCpTime"
             checkpointsInfo = "CP $nextCp um $nextCpTime (-/35)"
@@ -321,11 +327,22 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
             }
 
             if (compact) {
-                val minWidth = appWidgetManager.getAppWidgetOptions(appWidgetId)
-                    .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-                val showCheckpoint = minWidth == 0 || minWidth >= COMPACT_CHECKPOINT_MIN_DP
-                val showChart = minWidth == 0 || minWidth >= COMPACT_CHART_MIN_DP
+                val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+                val widgetWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+                    .takeIf { it > 0 } ?: 250
+                val widgetHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+                    .takeIf { it > 0 } ?: 50
+                val showCheckpoint = widgetWidthDp >= COMPACT_CHECKPOINT_MIN_DP
 
+                // The sparkline fills whatever the name and checkpoint columns leave free
+                val nameColumnDp = (maxOf(cellName?.length ?: 0, leadText.length) * 7f).coerceIn(48f, 130f)
+                val checkpointColumnDp = if (showCheckpoint) 48f else 0f
+                val chartWidthDp = widgetWidthDp - COMPACT_PADDING_DP - nameColumnDp -
+                        checkpointColumnDp - COMPACT_CHART_MARGIN_DP
+                val chartHeightDp = (widgetHeightDp - 12f).coerceIn(20f, 48f)
+                val showChart = chartWidthDp >= COMPACT_CHART_MIN_WIDTH_DP
+
+                views.setTextColor(R.id.widget_cell_name, COLOR_IITC_YELLOW)
                 views.setTextViewText(R.id.widget_diff, leadText)
                 views.setTextColor(R.id.widget_diff, leadColor)
                 views.setTextViewText(R.id.widget_checkpoints_info, compactCheckpoint)
@@ -339,8 +356,8 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                 val spark = if (showChart && history != null) {
                     sparkline(
                         history,
-                        (72 * density).toInt(),
-                        (26 * density).toInt(),
+                        (chartWidthDp * density).toInt(),
+                        (chartHeightDp * density).toInt(),
                         1.5f * density
                     )
                 } else null
@@ -348,7 +365,8 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                     views.setImageViewBitmap(R.id.widget_chart_image, spark)
                     views.setViewVisibility(R.id.widget_chart_image, View.VISIBLE)
                 } else {
-                    views.setViewVisibility(R.id.widget_chart_image, View.GONE)
+                    // INVISIBLE (not GONE): keeps the middle area so the checkpoint stays on the right
+                    views.setViewVisibility(R.id.widget_chart_image, View.INVISIBLE)
                 }
             }
 

@@ -16,10 +16,10 @@
     android:paddingRight="10dp"
     android:paddingBottom="4dp">
 
+    <!-- Name column sizes to its content; the sparkline takes all remaining space -->
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
         android:orientation="vertical">
 
         <LinearLayout
@@ -34,7 +34,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#FFFFFFFF"
+                android:textColor="#FFFFCE00"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -62,12 +62,15 @@
 
     <ImageView
         android:id="@+id/widget_chart_image"
-        android:layout_width="72dp"
-        android:layout_height="26dp"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
         android:layout_marginLeft="8dp"
+        android:layout_marginTop="2dp"
         android:layout_marginRight="8dp"
+        android:layout_marginBottom="2dp"
         android:scaleType="fitXY"
-        android:visibility="gone" />
+        android:visibility="invisible" />
 
     <TextView
         android:id="@+id/widget_checkpoints_info"
