@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ingress_cell_score/app/app.dart';
 import 'package:ingress_cell_score/features/score/data/demo_score_data.dart';
 import 'package:ingress_cell_score/features/score/presentation/providers.dart';
-import 'package:material_ui/material_ui.dart' show ChoiceChip, Size;
+import 'package:material_ui/material_ui.dart' show Size;
 
 import 'helpers/in_memory_score_repository.dart';
 
