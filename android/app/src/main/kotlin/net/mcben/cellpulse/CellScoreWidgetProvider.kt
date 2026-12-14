@@ -125,7 +125,8 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
         private const val COMPACT_MAX_HEIGHT_DP = 90
         private const val COMPACT_CHECKPOINT_MIN_DP = 150 // ~3 cells
         private const val COMPACT_CHART_MIN_WIDTH_DP = 48f // hide the sparkline below this width
-        private const val COMPACT_PADDING_DP = 20f // 2 x 10dp, see cell_score_widget_small.xml
+        private const val COMPACT_PADDING_DP = 28f // 2 x 14dp, see cell_score_widget_small.xml
+        private const val COMPACT_CHART_HEIGHT_DP = 22f // same as the ImageView height
         private const val COMPACT_CHART_MARGIN_DP = 16f // 2 x 8dp around the sparkline
 
         /** IITC's signature yellow */
@@ -373,8 +374,6 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                 val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
                 val widgetWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
                     .takeIf { it > 0 } ?: 250
-                val widgetHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
-                    .takeIf { it > 0 } ?: 50
                 val showCheckpoint = widgetWidthDp >= COMPACT_CHECKPOINT_MIN_DP
 
                 // The sparkline fills whatever the name and checkpoint columns leave free
@@ -382,7 +381,7 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
                 val checkpointColumnDp = if (showCheckpoint) 48f else 0f
                 val chartWidthDp = widgetWidthDp - COMPACT_PADDING_DP - nameColumnDp -
                         checkpointColumnDp - COMPACT_CHART_MARGIN_DP
-                val chartHeightDp = (widgetHeightDp - 12f).coerceIn(20f, 48f)
+                val chartHeightDp = COMPACT_CHART_HEIGHT_DP
                 val showChart = chartWidthDp >= COMPACT_CHART_MIN_WIDTH_DP
 
                 views.setTextColor(R.id.widget_cell_name, COLOR_IITC_YELLOW)
