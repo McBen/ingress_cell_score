@@ -121,9 +121,7 @@ class WidgetSyncService {
         }
       }
 
-      await HomeWidget.updateWidget(androidName: 'CellSmallWidgetProvider');
-      await HomeWidget.updateWidget(androidName: 'CellMediumWidgetProvider');
-      await HomeWidget.updateWidget(androidName: 'CellLargeWidgetProvider');
+      await HomeWidget.updateWidget(androidName: 'CellScoreWidgetProvider');
     } catch (_) {}
   }
 }

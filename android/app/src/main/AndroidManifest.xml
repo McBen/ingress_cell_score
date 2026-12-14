@@ -53,40 +53,16 @@
             android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver"
             android:exported="false" />
 
+        <!-- One widget; its layout switches between compact (1 row) and medium by size -->
         <receiver
-            android:name=".CellSmallWidgetProvider"
-            android:exported="true"
-            android:configure="net.mcben.cellpulse.WidgetConfigActivity">
+            android:name=".CellScoreWidgetProvider"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/cell_score_widget_info_small" />
-        </receiver>
-
-        <receiver
-            android:name=".CellMediumWidgetProvider"
-            android:exported="true"
-            android:configure="net.mcben.cellpulse.WidgetConfigActivity">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/cell_score_widget_info_medium" />
-        </receiver>
-
-        <receiver
-            android:name=".CellLargeWidgetProvider"
-            android:exported="true"
-            android:configure="net.mcben.cellpulse.WidgetConfigActivity">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/cell_score_widget_info_large" />
+                android:resource="@xml/cell_score_widget_info" />
         </receiver>
     </application>
     <!-- Required to query activities that can process text, see:

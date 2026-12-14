@@ -22,8 +22,12 @@ import java.util.Locale
 import java.text.SimpleDateFormat
 import java.util.Date
 
-open class CellScoreWidgetProvider : AppWidgetProvider() {
-    open fun getLayoutId(): Int = R.layout.cell_score_widget_medium
+/**
+ * The one and only widget. Its layout follows the widget's size: one row tall
+ * shows the compact layout, anything taller the medium layout. Resizing a widget
+ * switches between them in both directions (see [layoutFor]).
+ */
+class CellScoreWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(
         context: Context,
@@ -54,20 +58,17 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        // Last widget of this size removed: cancels the alarm if no widget is left at all
+        // Last widget removed: cancels the alarm
         WidgetRefresh.ensureScheduled(context)
     }
 
     private fun layoutFor(options: Bundle): Int {
-        val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        // Height as reported by the launcher in dp; 0 while it is still unknown
         val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
-        return when {
-            minWidth == 0 && minHeight == 0 -> getLayoutId()
-            // One row tall (any width): compact layout
-            minHeight in 1 until COMPACT_MAX_HEIGHT_DP -> R.layout.cell_score_widget_small
-            minHeight >= 200 || minWidth >= 260 -> R.layout.cell_score_widget_large
-            minHeight >= 110 || minWidth >= 160 -> R.layout.cell_score_widget_medium
-            else -> R.layout.cell_score_widget_small
+        return if (minHeight in 1 until COMPACT_MAX_HEIGHT_DP) {
+            R.layout.cell_score_widget_small
+        } else {
+            R.layout.cell_score_widget_medium
         }
     }
 
@@ -418,16 +419,4 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
     }
-}
-
-class CellSmallWidgetProvider : CellScoreWidgetProvider() {
-    override fun getLayoutId(): Int = R.layout.cell_score_widget_small
-}
-
-class CellMediumWidgetProvider : CellScoreWidgetProvider() {
-    override fun getLayoutId(): Int = R.layout.cell_score_widget_medium
-}
-
-class CellLargeWidgetProvider : CellScoreWidgetProvider() {
-    override fun getLayoutId(): Int = R.layout.cell_score_widget_large
 }

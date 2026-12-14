@@ -45,11 +45,7 @@ object WidgetRefresh {
     private const val MAX_RETRY_MS = 60L * 60_000L
     private const val MAX_BACKOFF_STEPS = 4
 
-    private val PROVIDERS = listOf(
-        CellSmallWidgetProvider::class.java,
-        CellMediumWidgetProvider::class.java,
-        CellLargeWidgetProvider::class.java,
-    )
+    private val PROVIDERS = listOf(CellScoreWidgetProvider::class.java)
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
