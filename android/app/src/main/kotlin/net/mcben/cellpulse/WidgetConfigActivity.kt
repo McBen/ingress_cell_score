@@ -1,4 +1,4 @@
-package com.example.ingress_cell_score
+package net.mcben.cellpulse
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager
@@ -16,7 +16,7 @@ class WidgetConfigActivity : Activity() {
         ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
 
         val mainIntent = Intent(this, MainActivity::class.java).apply {
-            action = "com.example.ingress_cell_score.CONFIG_WIDGET"
+            action = "net.mcben.cellpulse.CONFIG_WIDGET"
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }

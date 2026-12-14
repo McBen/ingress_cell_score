@@ -1,4 +1,4 @@
-package com.example.ingress_cell_score
+package net.mcben.cellpulse
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager

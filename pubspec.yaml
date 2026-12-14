@@ -1,5 +1,5 @@
-name: ingress_cell_score
-description: Local-First-Tracker für den Score einer Ingress-Scoring-Cell.
+name: cellpulse
+description: Ingress Cell Analytics
 publish_to: none
 version: 0.1.0+1
 

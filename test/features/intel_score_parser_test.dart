@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ingress_cell_score/features/score/data/intel_score_parser.dart';
-import 'package:ingress_cell_score/features/score/domain/intel_score_service.dart';
+import 'package:cellpulse/features/score/data/intel_score_parser.dart';
+import 'package:cellpulse/features/score/domain/intel_score_service.dart';
 
 const fixtureJson = '''
 {

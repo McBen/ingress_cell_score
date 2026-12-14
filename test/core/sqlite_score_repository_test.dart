@@ -1,14 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ingress_cell_score/core/database/app_database.dart';
-import 'package:ingress_cell_score/features/cells/domain/cell.dart';
-import 'package:ingress_cell_score/features/score/data/demo_score_data.dart';
-import 'package:ingress_cell_score/features/score/data/sqlite_score_repository.dart';
-import 'package:ingress_cell_score/features/score/domain/cell_score.dart';
-import 'package:ingress_cell_score/features/score/domain/cycle.dart';
-import 'package:ingress_cell_score/features/score/domain/faction.dart';
-import 'package:ingress_cell_score/features/score/domain/score_checkpoint.dart';
+import 'package:cellpulse/core/database/app_database.dart';
+import 'package:cellpulse/features/cells/domain/cell.dart';
+import 'package:cellpulse/features/score/data/demo_score_data.dart';
+import 'package:cellpulse/features/score/data/sqlite_score_repository.dart';
+import 'package:cellpulse/features/score/domain/cell_score.dart';
+import 'package:cellpulse/features/score/domain/cycle.dart';
+import 'package:cellpulse/features/score/domain/faction.dart';
+import 'package:cellpulse/features/score/domain/score_checkpoint.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 const cycle = Cycle(2850);
@@ -105,10 +105,7 @@ void main() {
 
       expect((await repository.selectedCell())!.id, 'b');
       expect(await db.query('cells', where: 'selected = 1'), hasLength(1));
-      expect(
-        (await db.query('settings')).single['selected_cell_id'],
-        'b',
-      );
+      expect((await db.query('settings')).single['selected_cell_id'], 'b');
 
       await expectLater(repository.selectCell('zzz'), throwsStateError);
       expect((await repository.selectedCell())!.id, 'b');
@@ -116,7 +113,10 @@ void main() {
 
     test('Demo- und echte Daten mischen sich nicht', () async {
       await repository.saveCell(demoCell());
-      await expectLater(repository.saveCell(cell(demoCellId)), throwsStateError);
+      await expectLater(
+        repository.saveCell(cell(demoCellId)),
+        throwsStateError,
+      );
     });
 
     test('Demo-Seed ist wiederholbar und respektiert eine Auswahl', () async {
@@ -157,10 +157,7 @@ void main() {
     db = await openAppDatabase(databaseFactoryFfi, path);
     repository = SqliteScoreRepository(db);
     expect((await repository.selectedCell())!.id, 'a');
-    expect(
-      (await repository.loadScore('a', cycle))!.checkpoints,
-      hasLength(1),
-    );
+    expect((await repository.loadScore('a', cycle))!.checkpoints, hasLength(1));
     await db.close();
   });
 }
