@@ -61,6 +61,9 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
                 const style = document.createElement('style');
                 style.innerHTML = `
                   body { -webkit-text-size-adjust: 100%; }
+                  #dashboard_container {display: flex;flex-direction: column;min-width: 245px;min-height: 365px;}
+                  .button {margin: 5px 10%;padding: 0;}
+                  #dashboard_container a {display: block;padding: 10px 15px;}
                 `;
                 document.head.appendChild(style);
               })();
