@@ -209,11 +209,17 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
             val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
 
             var specificCellId = prefs.getString("widget_cell_id_$appWidgetId", null)
-            val globalCellId = flutterPrefs.getString("flutter.selected_cell_name", "NR02-GOLF-12") ?: "NR02-GOLF-12"
+            val storedGlobalCellId = flutterPrefs.getString("flutter.selected_cell_name", null)
+            val globalCellId = storedGlobalCellId ?: "NR02-GOLF-12"
 
             if (specificCellId == null) {
                 specificCellId = globalCellId
-                prefs.edit().putString("widget_cell_id_$appWidgetId", specificCellId).commit()
+                // On the very first start the app has no selected cell yet. Show the
+                // default, but do not pin the widget to it: it follows the app's cell
+                // until one exists, instead of staying on the placeholder forever.
+                if (storedGlobalCellId != null) {
+                    prefs.edit().putString("widget_cell_id_$appWidgetId", specificCellId).commit()
+                }
             }
 
             registerWidgetId(prefs, appWidgetId)

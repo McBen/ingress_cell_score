@@ -119,13 +119,23 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
     _running = true;
     var failed = false;
     try {
-      final storedSession = await sessionStorageProvider();
-      if (storedSession == null) return; // No session, do not attempt update
-
       final repository = await repositoryProvider();
+
+      // Without a session no request is made, but the widgets must still get
+      // whatever is stored locally (e.g. the demo cell on the very first
+      // start). Otherwise they stay empty until the first successful fetch.
+      final storedSession = await sessionStorageProvider();
+      if (storedSession == null) {
+        await WidgetSyncService.sync(repository);
+        return;
+      }
+
       final now = DateTime.now();
       final currentCycle = Cycle.containing(now);
-      if (currentCycle.elapsedCheckpoints(now) == 0) return;
+      if (currentCycle.elapsedCheckpoints(now) == 0) {
+        await WidgetSyncService.sync(repository);
+        return;
+      }
       final currentIndex = checkpointIndex(now);
 
       // Cells to keep fresh: the app's selected cell plus every cell that a
@@ -133,10 +143,7 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
       final targets = <String, ({double lat, double lng})>{};
       final selected = await repository.selectedCell();
       if (selected != null && !selected.isDemo) {
-        targets[selected.id] = (
-          lat: selected.latitude,
-          lng: selected.longitude,
-        );
+        targets[selected.id] = (lat: selected.latitude, lng: selected.longitude);
       }
       for (final cellId in await WidgetSyncService.widgetCellIds()) {
         if (targets.containsKey(cellId) ||
@@ -146,7 +153,11 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
         final location = CellCoordinateCalculator.locationFromName(cellId);
         targets[cellId] = (lat: location.lat, lng: location.lng);
       }
-      if (targets.isEmpty) return;
+      if (targets.isEmpty) {
+        // e.g. only a demo cell: nothing to fetch, but show it in the widgets
+        await WidgetSyncService.sync(repository);
+        return;
+      }
 
       var fetched = 0;
       try {
@@ -155,8 +166,7 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
           final lastUpdate = score?.updatedAt;
 
           // Only fetch if the last refresh happened before the current checkpoint.
-          if (lastUpdate != null &&
-              checkpointIndex(lastUpdate) >= currentIndex) {
+          if (lastUpdate != null && checkpointIndex(lastUpdate) >= currentIndex) {
             continue;
           }
 
@@ -165,7 +175,7 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
 
           developer.log(
             'AutoSync: ${entry.key} is older than checkpoint $currentIndex. '
-            'Fetching from Intel...',
+                'Fetching from Intel...',
             name: 'AutoSync',
           );
           final fetchedScore = await serviceProvider().fetchCellScore(
@@ -208,7 +218,7 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
       final delay = baseRetryDelay * _retryCount;
       developer.log(
         'AutoSync: Retrying in ${delay.inMinutes} minutes '
-        '(attempt $_retryCount/$maxRetries)',
+            '(attempt $_retryCount/$maxRetries)',
         name: 'AutoSync',
       );
       _retryTimer?.cancel();
@@ -216,7 +226,7 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
     } else {
       developer.log(
         'AutoSync: Max retries reached. Waiting for next checkpoint or '
-        'next time the app/widgets become visible.',
+            'next time the app/widgets become visible.',
         name: 'AutoSync',
       );
       _retryCount = 0;
