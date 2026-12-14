@@ -19,7 +19,6 @@ import android.widget.RemoteViews
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
-import android.app.AlarmManager
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -36,9 +35,8 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
             updateAppWidget(context, appWidgetManager, appWidgetId, layoutFor(options))
         }
 
-        val next = (System.currentTimeMillis() / CHECKPOINT_MS + 1) * CHECKPOINT_MS
-        context.getSystemService(AlarmManager::class.java)
-            .set(AlarmManager.RTC, next + 1000, refreshIntent(context, appWidgetIds))
+        // Checkpoint alarm + background refresh, see WidgetRefresh
+        WidgetRefresh.ensureScheduled(context)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -56,20 +54,9 @@ open class CellScoreWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        // Letztes Widget dieser Größe entfernt: Alarm abbestellen
-        context.getSystemService(AlarmManager::class.java)
-            .cancel(refreshIntent(context, intArrayOf()))
+        // Last widget of this size removed: cancels the alarm if no widget is left at all
+        WidgetRefresh.ensureScheduled(context)
     }
-
-    private fun refreshIntent(context: Context, ids: IntArray): PendingIntent =
-        PendingIntent.getBroadcast(
-            context,
-            0,
-            Intent(context, javaClass)
-                .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
 
     private fun layoutFor(options: Bundle): Int {
         val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)

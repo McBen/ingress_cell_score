@@ -119,84 +119,7 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
     _running = true;
     var failed = false;
     try {
-      final repository = await repositoryProvider();
-
-      // Without a session no request is made, but the widgets must still get
-      // whatever is stored locally (e.g. the demo cell on the very first
-      // start). Otherwise they stay empty until the first successful fetch.
-      final storedSession = await sessionStorageProvider();
-      if (storedSession == null) {
-        await WidgetSyncService.sync(repository);
-        return;
-      }
-
-      final now = DateTime.now();
-      final currentCycle = Cycle.containing(now);
-      if (currentCycle.elapsedCheckpoints(now) == 0) {
-        await WidgetSyncService.sync(repository);
-        return;
-      }
-      final currentIndex = checkpointIndex(now);
-
-      // Cells to keep fresh: the app's selected cell plus every cell that a
-      // home-screen widget shows (each widget can have its own cell).
-      final targets = <String, ({double lat, double lng})>{};
-      final selected = await repository.selectedCell();
-      if (selected != null && !selected.isDemo) {
-        targets[selected.id] = (lat: selected.latitude, lng: selected.longitude);
-      }
-      for (final cellId in await WidgetSyncService.widgetCellIds()) {
-        if (targets.containsKey(cellId) ||
-            !CellCoordinateCalculator.isValidName(cellId)) {
-          continue;
-        }
-        final location = CellCoordinateCalculator.locationFromName(cellId);
-        targets[cellId] = (lat: location.lat, lng: location.lng);
-      }
-      if (targets.isEmpty) {
-        // e.g. only a demo cell: nothing to fetch, but show it in the widgets
-        await WidgetSyncService.sync(repository);
-        return;
-      }
-
-      var fetched = 0;
-      try {
-        for (final entry in targets.entries) {
-          final score = await repository.loadScore(entry.key, currentCycle);
-          final lastUpdate = score?.updatedAt;
-
-          // Only fetch if the last refresh happened before the current checkpoint.
-          if (lastUpdate != null && checkpointIndex(lastUpdate) >= currentIndex) {
-            continue;
-          }
-
-          // Visibility may have changed while we were loading from storage.
-          if (!_isVisible) return;
-
-          developer.log(
-            'AutoSync: ${entry.key} is older than checkpoint $currentIndex. '
-                'Fetching from Intel...',
-            name: 'AutoSync',
-          );
-          final fetchedScore = await serviceProvider().fetchCellScore(
-            latitude: entry.value.lat,
-            longitude: entry.value.lng,
-          );
-          await repository.saveScore(fetchedScore);
-          fetched++;
-        }
-      } finally {
-        // Local only: make widgets show what is stored, also after a partial
-        // failure or when no request was needed.
-        await WidgetSyncService.sync(repository);
-      }
-
-      if (fetched > 0) {
-        developer.log(
-          'AutoSync: Successfully updated $fetched cell(s).',
-          name: 'AutoSync',
-        );
-      }
+      await _fetchDue(mayRequest: () => _isVisible);
       _retryCount = 0;
     } catch (e) {
       failed = true;
@@ -208,6 +131,111 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
       } else {
         _scheduleNextCheckpoint();
       }
+    }
+  }
+
+  /// One refresh pass without timers or visibility tracking, for the background
+  /// isolate: the native side has already checked that the screen is on and
+  /// unlocked. Throws on errors; the native side retries with a back-off.
+  Future<void> refreshOnce() => _fetchDue(mayRequest: () => true);
+
+  /// Fetches every cell whose last refresh is older than the current
+  /// checkpoint, then syncs the widgets. Marks the checkpoint as handled
+  /// ([WidgetSyncService.markRefreshed]) once nothing is left to do, so the
+  /// native side stops asking.
+  Future<void> _fetchDue({required bool Function() mayRequest}) async {
+    final repository = await repositoryProvider();
+    final now = DateTime.now();
+    final currentIndex = checkpointIndex(now);
+
+    // Without a session no request is made, but the widgets must still get
+    // whatever is stored locally (e.g. the demo cell on the very first
+    // start). Otherwise they stay empty until the first successful fetch.
+    final storedSession = await sessionStorageProvider();
+    if (storedSession == null) {
+      await WidgetSyncService.sync(repository);
+      await WidgetSyncService.markRefreshed(currentIndex);
+      return;
+    }
+
+    final currentCycle = Cycle.containing(now);
+    if (currentCycle.elapsedCheckpoints(now) == 0) {
+      await WidgetSyncService.sync(repository);
+      await WidgetSyncService.markRefreshed(currentIndex);
+      return;
+    }
+
+    // Cells to keep fresh: the app's selected cell plus every cell that a
+    // home-screen widget shows (each widget can have its own cell).
+    final targets = <String, ({double lat, double lng})>{};
+    final selected = await repository.selectedCell();
+    if (selected != null && !selected.isDemo) {
+      targets[selected.id] = (lat: selected.latitude, lng: selected.longitude);
+    }
+    for (final cellId in await WidgetSyncService.widgetCellIds()) {
+      if (targets.containsKey(cellId) ||
+          !CellCoordinateCalculator.isValidName(cellId)) {
+        continue;
+      }
+      final location = CellCoordinateCalculator.locationFromName(cellId);
+      targets[cellId] = (lat: location.lat, lng: location.lng);
+    }
+    if (targets.isEmpty) {
+      // e.g. only a demo cell: nothing to fetch, but show it in the widgets
+      await WidgetSyncService.sync(repository);
+      await WidgetSyncService.markRefreshed(currentIndex);
+      return;
+    }
+
+    var fetched = 0;
+    try {
+      for (final entry in targets.entries) {
+        final score = await repository.loadScore(entry.key, currentCycle);
+        final lastUpdate = score?.updatedAt;
+
+        // Only fetch if the last refresh happened before the current checkpoint.
+        if (lastUpdate != null && checkpointIndex(lastUpdate) >= currentIndex) {
+          continue;
+        }
+
+        // Visibility may have changed while we were loading from storage.
+        // (return: the checkpoint is NOT marked as handled)
+        if (!mayRequest()) return;
+
+        developer.log(
+          'AutoSync: ${entry.key} is older than checkpoint $currentIndex. '
+              'Fetching from Intel...',
+          name: 'AutoSync',
+        );
+        try {
+          final fetchedScore = await serviceProvider().fetchCellScore(
+            latitude: entry.value.lat,
+            longitude: entry.value.lng,
+          );
+          await repository.saveScore(fetchedScore);
+          fetched++;
+        } on IntelSessionExpiredException {
+          // Needs a new login: retrying changes nothing until the next
+          // checkpoint, so stop asking until then.
+          await WidgetSyncService.markRefreshed(currentIndex);
+          rethrow;
+        } on IntelClientOutdatedException {
+          await WidgetSyncService.markRefreshed(currentIndex);
+          rethrow;
+        }
+      }
+    } finally {
+      // Local only: make widgets show what is stored, also after a partial
+      // failure or when no request was needed.
+      await WidgetSyncService.sync(repository);
+    }
+
+    await WidgetSyncService.markRefreshed(currentIndex);
+    if (fetched > 0) {
+      developer.log(
+        'AutoSync: Successfully updated $fetched cell(s).',
+        name: 'AutoSync',
+      );
     }
   }
 

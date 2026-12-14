@@ -7,6 +7,17 @@ import 'widget_snapshot.dart';
 class WidgetSyncService {
   static const _idsKey = 'configured_widget_ids';
 
+  /// Checkpoint index (unix time / 5 h) up to which all widget cells are up to
+  /// date. Read by the native WidgetRefresh to decide whether it has to ask for
+  /// a background refresh. Stored as String on purpose (no Int/Long mix-ups).
+  static const refreshedKey = 'last_refresh_ok_checkpoint';
+
+  static Future<void> markRefreshed(int checkpointIndex) async {
+    try {
+      await HomeWidget.saveWidgetData<String>(refreshedKey, '$checkpointIndex');
+    } catch (_) {}
+  }
+
   /// Ids of all placed widgets (comma separated list, also kept up to date
   /// by the Android provider).
   static Future<Set<int>> configuredWidgetIds() async {
@@ -40,8 +51,7 @@ class WidgetSyncService {
   /// Assigns [cellId] to one widget and makes sure it gets synced.
   static Future<void> assignCell(int widgetId, String cellId) async {
     await HomeWidget.saveWidgetData<String>('widget_cell_id_$widgetId', cellId);
-    final ids = await configuredWidgetIds()
-      ..add(widgetId);
+    final ids = await configuredWidgetIds()..add(widgetId);
     await HomeWidget.saveWidgetData<String>(_idsKey, ids.join(','));
   }
 
