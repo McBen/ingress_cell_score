@@ -63,7 +63,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   }
 
   static const _widgetChannel = MethodChannel(
-    'com.example.ingress_cell_score/widget_config',
+    'net.mcben.cellscore/widget_config',
   );
   bool _configuringWidget = false;
 
