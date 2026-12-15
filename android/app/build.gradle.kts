@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "net.mcben.cellpulse"
+    namespace = "net.mcben.cellscore"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,7 +15,7 @@ android {
     }
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "net.mcben.cellpulse"
+        applicationId = "net.mcben.cellscore"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

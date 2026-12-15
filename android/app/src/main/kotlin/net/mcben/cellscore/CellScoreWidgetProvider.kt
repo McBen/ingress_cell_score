@@ -1,4 +1,4 @@
-package net.mcben.cellpulse
+package net.mcben.cellscore
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager

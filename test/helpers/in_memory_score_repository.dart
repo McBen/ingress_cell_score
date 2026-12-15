@@ -1,7 +1,7 @@
-import 'package:cellpulse/features/cells/domain/cell.dart';
-import 'package:cellpulse/features/score/domain/cell_score.dart';
-import 'package:cellpulse/features/score/domain/cycle.dart';
-import 'package:cellpulse/features/score/domain/score_repository.dart';
+import 'package:cellscore/features/cells/domain/cell.dart';
+import 'package:cellscore/features/score/domain/cell_score.dart';
+import 'package:cellscore/features/score/domain/cycle.dart';
+import 'package:cellscore/features/score/domain/score_repository.dart';
 
 /// Minimaler Ersatz für Widget-Tests. Die Merge-Regeln der echten
 /// Implementierung prüft test/core/sqlite_score_repository_test.dart.

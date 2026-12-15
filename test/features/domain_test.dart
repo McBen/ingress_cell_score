@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:cellpulse/core/format/formatters.dart';
-import 'package:cellpulse/features/auth/domain/intel_session.dart';
-import 'package:cellpulse/features/cells/domain/cell.dart';
-import 'package:cellpulse/features/score/data/demo_score_data.dart';
-import 'package:cellpulse/features/score/domain/cell_score.dart';
-import 'package:cellpulse/features/score/domain/cycle.dart';
-import 'package:cellpulse/features/score/domain/faction.dart';
-import 'package:cellpulse/features/score/domain/score_checkpoint.dart';
-import 'package:cellpulse/features/score/presentation/widgets/chart_scale.dart';
-import 'package:cellpulse/features/widget_sync/domain/widget_snapshot.dart';
+import 'package:cellscore/core/format/formatters.dart';
+import 'package:cellscore/features/auth/domain/intel_session.dart';
+import 'package:cellscore/features/cells/domain/cell.dart';
+import 'package:cellscore/features/score/data/demo_score_data.dart';
+import 'package:cellscore/features/score/domain/cell_score.dart';
+import 'package:cellscore/features/score/domain/cycle.dart';
+import 'package:cellscore/features/score/domain/faction.dart';
+import 'package:cellscore/features/score/domain/score_checkpoint.dart';
+import 'package:cellscore/features/score/presentation/widgets/chart_scale.dart';
+import 'package:cellscore/features/widget_sync/domain/widget_snapshot.dart';
 
 ScoreCheckpoint checkpoint(int number, int enl, int res, {int hour = 0}) =>
     ScoreCheckpoint(

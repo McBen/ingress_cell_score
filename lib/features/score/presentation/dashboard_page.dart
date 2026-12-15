@@ -59,7 +59,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   }
 
   static const _widgetChannel = MethodChannel(
-    'net.mcben.cellpulse/widget_config',
+    'net.mcben.cellscore/widget_config',
   );
   bool _configuringWidget = false;
 

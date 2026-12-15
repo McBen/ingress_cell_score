@@ -1,14 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:cellpulse/core/database/app_database.dart';
-import 'package:cellpulse/features/cells/domain/cell.dart';
-import 'package:cellpulse/features/score/data/demo_score_data.dart';
-import 'package:cellpulse/features/score/data/sqlite_score_repository.dart';
-import 'package:cellpulse/features/score/domain/cell_score.dart';
-import 'package:cellpulse/features/score/domain/cycle.dart';
-import 'package:cellpulse/features/score/domain/faction.dart';
-import 'package:cellpulse/features/score/domain/score_checkpoint.dart';
+import 'package:cellscore/core/database/app_database.dart';
+import 'package:cellscore/features/cells/domain/cell.dart';
+import 'package:cellscore/features/score/data/demo_score_data.dart';
+import 'package:cellscore/features/score/data/sqlite_score_repository.dart';
+import 'package:cellscore/features/score/domain/cell_score.dart';
+import 'package:cellscore/features/score/domain/cycle.dart';
+import 'package:cellscore/features/score/domain/faction.dart';
+import 'package:cellscore/features/score/domain/score_checkpoint.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 const cycle = Cycle(2850);

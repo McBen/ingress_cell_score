@@ -1,4 +1,4 @@
-package net.mcben.cellpulse
+package net.mcben.cellscore
 
 import android.app.AlarmManager
 import android.app.KeyguardManager
@@ -30,7 +30,7 @@ import kotlin.math.min
  */
 object WidgetRefresh {
     private const val TAG = "WidgetRefresh"
-    const val ACTION_TICK = "net.mcben.cellpulse.action.REFRESH_TICK"
+    const val ACTION_TICK = "net.mcben.cellscore.action.REFRESH_TICK"
 
     private const val PREFS = "HomeWidgetPreferences"
     private const val KEY_REFRESHED = "last_refresh_ok_checkpoint" // String, written by Dart

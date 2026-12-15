@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:cellpulse/features/cells/domain/cell_coordinate_calculator.dart';
+import 'package:cellscore/features/cells/domain/cell_coordinate_calculator.dart';
 
 void main() {
   test('CellCoordinateCalculator berechnet NR02-GOLF-12 korrekt', () {

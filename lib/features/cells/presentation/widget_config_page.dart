@@ -205,7 +205,7 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
         );
       }
 
-      const channel = MethodChannel('net.mcben.cellpulse/widget_config');
+      const channel = MethodChannel('net.mcben.cellscore/widget_config');
       await channel.invokeMethod('finishConfig', {
         'appWidgetId': widget.appWidgetId,
       });

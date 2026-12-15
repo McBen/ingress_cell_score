@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 
 class CookieGetter {
-  static const _channel = MethodChannel('net.mcben.cellpulse/cookies');
+  static const _channel = MethodChannel('net.mcben.cellscore/cookies');
 
   static Future<String> getCookies(String url) async {
     try {

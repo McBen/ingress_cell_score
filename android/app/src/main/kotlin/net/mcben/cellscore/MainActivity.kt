@@ -1,4 +1,4 @@
-package net.mcben.cellpulse
+package net.mcben.cellscore
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
@@ -9,8 +9,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
-    private val COOKIE_CHANNEL = "net.mcben.cellpulse/cookies"
-    private val WIDGET_CHANNEL = "net.mcben.cellpulse/widget_config"
+    private val COOKIE_CHANNEL = "net.mcben.cellscore/cookies"
+    private val WIDGET_CHANNEL = "net.mcben.cellscore/widget_config"
     private var pendingWidgetId: Int = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,7 +24,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        if (intent?.action == "net.mcben.cellpulse.CONFIG_WIDGET") {
+        if (intent?.action == "net.mcben.cellscore.CONFIG_WIDGET") {
             pendingWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
         }
     }

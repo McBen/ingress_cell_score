@@ -1,9 +1,9 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:cellpulse/app/app.dart';
-import 'package:cellpulse/features/score/data/demo_score_data.dart';
-import 'package:cellpulse/features/score/presentation/providers.dart';
+import 'package:cellscore/app/app.dart';
+import 'package:cellscore/features/score/data/demo_score_data.dart';
+import 'package:cellscore/features/score/presentation/providers.dart';
 import 'package:material_ui/material_ui.dart' show Size;
 
 import 'helpers/in_memory_score_repository.dart';
