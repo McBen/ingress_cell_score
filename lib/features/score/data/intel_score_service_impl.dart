@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:developer' as developer;
 
+import 'package:cellscore/core/logging/app_log.dart';
 import 'package:http/http.dart' as http;
 
 import '../../auth/data/intel_session_storage.dart';
@@ -141,6 +142,7 @@ class IntelScoreServiceImpl implements IntelScoreService {
 
   Future<String?> _fetchNewVersion(IntelSession session) async {
     try {
+      AppLog.write('refresh', 'intel version mismatch');
       final response = await _httpClient.get(
         Uri.parse('https://intel.ingress.com/'),
         headers: {
@@ -154,6 +156,7 @@ class IntelScoreServiceImpl implements IntelScoreService {
         final match = RegExp(r'gen_dashboard_([a-f0-9]+)\.js')
             .firstMatch(response.body);
         if (match != null) {
+          AppLog.write('refresh', 'new version tag ${match.group(1)}');
           return match.group(1);
         }
       }
