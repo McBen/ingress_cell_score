@@ -66,7 +66,7 @@ class CellArchive {
 
   final ScoreRepository _repository;
 
-  static const formatName = 'cellpulse-cell-archive';
+  static const formatName = 'cellscore-cell-archive';
   static const formatVersion = 1;
 
   /// Schutz gegen offensichtlich kaputte oder absichtlich riesige Dateien.
@@ -192,7 +192,7 @@ class CellArchive {
     }
     if (root is! Map<String, Object?> || root['format'] != formatName) {
       throw const ArchiveFormatException(
-        'Das ist keine CellPulse-Exportdatei.',
+        'Das ist keine CellScore-Exportdatei.',
       );
     }
     final version = root['version'];
@@ -305,7 +305,9 @@ class CellArchive {
   static int _addedCheckpoints(CellScore? local, CellScore merged) {
     if (local == null) return merged.checkpoints.length;
     final known = {for (final c in local.checkpoints) c.checkpoint};
-    return merged.checkpoints.where((c) => !known.contains(c.checkpoint)).length;
+    return merged.checkpoints
+        .where((c) => !known.contains(c.checkpoint))
+        .length;
   }
 
   static bool _sameScore(CellScore a, CellScore b) {

@@ -69,7 +69,7 @@ class _CellHistoryPageState extends ConsumerState<CellHistoryPage> {
       final date = DateTime.now().toIso8601String().substring(0, 10);
       final saved = await FilePicker.saveFile(
         dialogTitle: 'Export speichern',
-        fileName: 'cellpulse_${safeName}_$date.json',
+        fileName: 'cellscore_${safeName}_$date.json',
         bytes: Uint8List.fromList(utf8.encode(result.json)),
       );
       if (saved != null) {

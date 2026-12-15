@@ -115,6 +115,38 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     );
   }
 
+  /// Menu: log in to Intel again (e.g. after the session expired).
+  Future<void> _loginToIntel() async {
+    final loggedIn = await runIntelLogin(context, ref);
+    if (!loggedIn || !mounted) return;
+    // A failed session may have marked this checkpoint as "give up" for the
+    // background refresh. Clear that and look for stale cells right away (the
+    // normal rule applies: only cells older than the current checkpoint).
+    await WidgetSyncService.markRefreshed(-1);
+    await _scheduler?.checkNow();
+  }
+
+  void _showAbout() {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('CellScore'),
+        content: const Text(
+          'Ingress Cell Analytics\n\n'
+          'Zeigt den Verlauf der Cell-Scores aus Ingress Intel, auch als '
+          'Homescreen-Widget.\n\n'
+          'Inoffizielle App, nicht mit Niantic oder Scopely verbunden.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Schließen'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _syncWithIntel(BuildContext context, WidgetRef ref) async {
     final hasSession = ref.read(hasIntelSessionProvider).asData?.value ?? false;
     if (!hasSession) {
@@ -229,14 +261,25 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ingress Cell Score'),
+        title: const Text('CellScore'),
         actions: [
-          IconButton(
-            tooltip: 'Cycle-Historie',
-            icon: const Icon(Icons.history),
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const CellHistoryPage())),
+          PopupMenuButton<_MenuAction>(
+            tooltip: 'Menü',
+            onSelected: (action) {
+              switch (action) {
+                case _MenuAction.intelLogin:
+                  _loginToIntel();
+                case _MenuAction.about:
+                  _showAbout();
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: _MenuAction.intelLogin,
+                child: Text('Intel-Login'),
+              ),
+              PopupMenuItem(value: _MenuAction.about, child: Text('Über')),
+            ],
           ),
         ],
       ),
@@ -313,6 +356,27 @@ class _DashboardContent extends ConsumerWidget {
   }
 }
 
+enum _MenuAction { intelLogin, about }
+
+/// Opens the Intel login and stores the new session. Returns `true` if the
+/// user logged in.
+Future<bool> runIntelLogin(BuildContext context, WidgetRef ref) async {
+  final result = await Navigator.of(context).push<(IntelSession, String)>(
+    MaterialPageRoute(builder: (_) => const IntelLoginPage()),
+  );
+  if (result == null) return false;
+
+  await ref.read(intelSessionStorageProvider).save(result.$1, result.$2);
+  ref.invalidate(hasIntelSessionProvider);
+  ref.invalidate(dashboardProvider);
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Erfolgreich bei Intel eingeloggt.')),
+    );
+  }
+  return true;
+}
+
 class _LoginRequiredBanner extends ConsumerWidget {
   const _LoginRequiredBanner();
 
@@ -352,26 +416,7 @@ class _LoginRequiredBanner extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
             FilledButton.icon(
-              onPressed: () async {
-                final result = await Navigator.of(context)
-                    .push<(IntelSession, String)>(
-                      MaterialPageRoute(builder: (_) => const IntelLoginPage()),
-                    );
-                if (result != null) {
-                  await ref
-                      .read(intelSessionStorageProvider)
-                      .save(result.$1, result.$2);
-                  ref.invalidate(hasIntelSessionProvider);
-                  ref.invalidate(dashboardProvider);
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Erfolgreich bei Intel eingeloggt.'),
-                      ),
-                    );
-                  }
-                }
-              },
+              onPressed: () => runIntelLogin(context, ref),
               icon: const Icon(Icons.login),
               label: const Text('Bei Intel einloggen'),
             ),

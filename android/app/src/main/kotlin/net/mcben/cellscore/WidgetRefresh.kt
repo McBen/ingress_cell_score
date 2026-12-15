@@ -154,7 +154,7 @@ object WidgetRefresh {
         try {
             Log.d(TAG, "Refresh due, asking Dart to fetch (attempt ${retry + 1})")
             HomeWidgetBackgroundIntent
-                .getBroadcast(context, Uri.parse("cellpulse://refresh"))
+                .getBroadcast(context, Uri.parse("cellscore://refresh"))
                 .send()
         } catch (e: PendingIntent.CanceledException) {
             Log.e(TAG, "Could not start the background refresh", e)

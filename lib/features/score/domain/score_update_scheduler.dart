@@ -134,6 +134,10 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
     }
   }
 
+  /// Runs the normal check right now (e.g. after a new Intel login). Same rules
+  /// as the timers: only visible, only cells older than the current checkpoint.
+  Future<void> checkNow() => _checkAndUpdate();
+
   /// One refresh pass without timers or visibility tracking, for the background
   /// isolate: the native side has already checked that the screen is on and
   /// unlocked. Throws on errors; the native side retries with a back-off.
@@ -204,7 +208,7 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
 
         developer.log(
           'AutoSync: ${entry.key} is older than checkpoint $currentIndex. '
-              'Fetching from Intel...',
+          'Fetching from Intel...',
           name: 'AutoSync',
         );
         try {
@@ -246,7 +250,7 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
       final delay = baseRetryDelay * _retryCount;
       developer.log(
         'AutoSync: Retrying in ${delay.inMinutes} minutes '
-            '(attempt $_retryCount/$maxRetries)',
+        '(attempt $_retryCount/$maxRetries)',
         name: 'AutoSync',
       );
       _retryTimer?.cancel();
@@ -254,7 +258,7 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
     } else {
       developer.log(
         'AutoSync: Max retries reached. Waiting for next checkpoint or '
-            'next time the app/widgets become visible.',
+        'next time the app/widgets become visible.',
         name: 'AutoSync',
       );
       _retryCount = 0;
