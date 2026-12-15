@@ -21,7 +21,14 @@ class WidgetChartGenerator {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, width, height));
 
-    final bgPaint = Paint()..color = const Color(0xFF121212);
+    final isDark =
+        ui.PlatformDispatcher.instance.platformBrightness == ui.Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF121212) : const Color(0xFFFFFFFF);
+    final gridColor = isDark
+        ? const Color(0xFF333333)
+        : const Color(0xFFE1E4E8);
+
+    final bgPaint = Paint()..color = bgColor;
     canvas.drawRect(const Rect.fromLTWH(0, 0, width, height), bgPaint);
 
     int minY = double.maxFinite.toInt();
@@ -39,7 +46,7 @@ class WidgetChartGenerator {
     final range = (maxY - minY).toDouble();
 
     final gridPaint = Paint()
-      ..color = const Color(0xFF333333)
+      ..color = gridColor
       ..strokeWidth = 1;
     canvas.drawLine(
       const Offset(0, height / 2),

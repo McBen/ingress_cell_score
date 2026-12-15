@@ -82,6 +82,20 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
         updateAppWidget(context, appWidgetManager, appWidgetId, layoutFor(newOptions))
     }
 
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == Intent.ACTION_CONFIGURATION_CHANGED) {
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+            val appWidgetIds = appWidgetManager.getAppWidgetIds(
+                android.content.ComponentName(context, CellScoreWidgetProvider::class.java)
+            )
+            for (appWidgetId in appWidgetIds) {
+                val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+                updateAppWidget(context, appWidgetManager, appWidgetId, layoutFor(options))
+            }
+        }
+    }
+
     companion object {
         private const val TAG = "CellScoreWidget"
         const val CHECKPOINT_MS = 5L * 3600L * 1000L
@@ -326,6 +340,18 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             }
 
             val views = RemoteViews(context.packageName, layoutId)
+
+            val isNightMode = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            val bgColor = if (isNightMode) Color.parseColor("#121212") else Color.parseColor("#FFFFFF")
+            val primaryTextColor = if (isNightMode) Color.WHITE else Color.parseColor("#1F2937")
+            val mutedTextColor = if (isNightMode) Color.parseColor("#AAAAAA") else Color.parseColor("#57606A")
+
+            views.setInt(R.id.widget_root, "setBackgroundColor", bgColor)
+            views.setTextColor(R.id.widget_enl_score, primaryTextColor)
+            views.setTextColor(R.id.widget_res_score, primaryTextColor)
+            views.setTextColor(R.id.widget_diff, mutedTextColor)
+            views.setTextColor(R.id.widget_checkpoints_info, mutedTextColor)
+
             views.setTextViewText(R.id.widget_cell_name, cellName)
             views.setTextViewText(R.id.widget_enl_score, enlScore)
             views.setTextViewText(R.id.widget_res_score, resScore)
@@ -382,6 +408,7 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_diff, leadText)
                 views.setTextColor(R.id.widget_diff, leadColor)
                 views.setTextViewText(R.id.widget_checkpoints_info, compactCheckpoint)
+                views.setTextColor(R.id.widget_checkpoints_info, mutedTextColor)
                 views.setViewVisibility(
                     R.id.widget_checkpoints_info,
                     if (showCheckpoint) View.VISIBLE else View.GONE
