@@ -423,7 +423,7 @@ class _LoginRequiredBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Card(
-      color: AppColors.surface,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: const BorderSide(color: AppColors.warning),
@@ -450,9 +450,12 @@ class _LoginRequiredBanner extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Um Cell-Scores von Ingress Intel abzurufen, ist eine Anmeldung erforderlich.',
-              style: TextStyle(color: AppColors.muted, fontSize: 13),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 13,
+              ),
             ),
             const SizedBox(height: 14),
             FilledButton.icon(
@@ -487,7 +490,9 @@ class _CycleHeader extends StatelessWidget {
                     ? 'Aktueller Cycle ${cycle.yearCycleName}'
                     : 'Cycle ${cycle.yearCycleName} (vergangen)',
                 style: TextStyle(
-                  color: isCurrent ? AppColors.muted : AppColors.warning,
+                  color: isCurrent
+                      ? Theme.of(context).colorScheme.onSurfaceVariant
+                      : AppColors.warning,
                   fontSize: 12,
                 ),
               ),
@@ -566,7 +571,9 @@ class _MetadataState extends State<_Metadata> {
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(color: AppColors.muted);
+    final style = TextStyle(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     final now = DateTime.now();
     final next = widget.score.cycle.nextCheckpoint(now);
 
@@ -584,7 +591,7 @@ class _MetadataState extends State<_Metadata> {
             style: style,
           )
         else
-          const Text('Cycle beendet', style: style),
+          Text('Cycle beendet', style: style),
         Text(
           'Datenstand: ${formatDayTime(widget.score.updatedAt)}',
           style: style,

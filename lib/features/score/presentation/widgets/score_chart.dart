@@ -26,6 +26,11 @@ class ScoreChart extends StatelessWidget {
       );
     }
 
+    final outlineColor = Theme.of(context).colorScheme.outline;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    final mutedColor = Theme.of(context).colorScheme.onSurfaceVariant;
+    final bgColor = Theme.of(context).scaffoldBackgroundColor;
+
     final highest = score.checkpoints.fold<int>(
       0,
       (max, c) => math.max(max, math.max(c.enlightened, c.resistance)),
@@ -56,20 +61,20 @@ class ScoreChart extends StatelessWidget {
                 drawVerticalLine: false,
                 horizontalInterval: scale.interval,
                 getDrawingHorizontalLine: (_) =>
-                    const FlLine(color: AppColors.outline, strokeWidth: 1),
+                    FlLine(color: outlineColor, strokeWidth: 1),
               ),
-              titlesData: _titles(scale),
+              titlesData: _titles(scale, mutedColor),
               extraLinesData: ExtraLinesData(
                 verticalLines: [
                   VerticalLine(
                     x: latest.checkpoint.toDouble(),
-                    color: AppColors.accent,
+                    color: primaryColor,
                     strokeWidth: 1,
                     dashArray: [3, 4],
                   ),
                 ],
               ),
-              lineTouchData: _touch(),
+              lineTouchData: _touch(bgColor),
               lineBarsData: [
                 _line(Faction.enlightened, latest.checkpoint, isTrend: false),
                 _line(Faction.resistance, latest.checkpoint, isTrend: false),
@@ -79,10 +84,7 @@ class ScoreChart extends StatelessWidget {
             ),
           ),
         ),
-        const Text(
-          'Checkpoint',
-          style: TextStyle(color: AppColors.muted, fontSize: 12),
-        ),
+        Text('Checkpoint', style: TextStyle(color: mutedColor, fontSize: 12)),
       ],
     );
   }
@@ -137,8 +139,8 @@ class ScoreChart extends StatelessWidget {
     );
   }
 
-  FlTitlesData _titles(ChartScale scale) {
-    const style = TextStyle(color: AppColors.muted, fontSize: 11);
+  FlTitlesData _titles(ChartScale scale, Color mutedColor) {
+    final style = TextStyle(color: mutedColor, fontSize: 11);
     return FlTitlesData(
       topTitles: const AxisTitles(),
       rightTitles: const AxisTitles(),
@@ -173,7 +175,7 @@ class ScoreChart extends StatelessWidget {
     );
   }
 
-  LineTouchData _touch() {
+  LineTouchData _touch(Color bgColor) {
     return LineTouchData(
       getTouchedSpotIndicator: (barData, spotIndexes) {
         // Trendlinien sind die gestrichelten: keine Hilfslinie, kein Punkt
@@ -187,7 +189,7 @@ class ScoreChart extends StatelessWidget {
         fitInsideVertically: true,
         maxContentWidth: 180,
         tooltipBorderRadius: BorderRadius.circular(8),
-        getTooltipColor: (_) => AppColors.background,
+        getTooltipColor: (_) => bgColor,
         getTooltipItems: (spots) {
           var isFirst = true;
           return spots.map((spot) {

@@ -12,7 +12,9 @@ class IngressCellScoreApp extends StatelessWidget {
     return MaterialApp(
       title: 'Ingress Cell Score',
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
+      theme: buildLightTheme(),
+      darkTheme: buildDarkTheme(),
+      themeMode: ThemeMode.system,
       onGenerateRoute: (settings) {
         if (settings.name != null &&
             settings.name!.startsWith('/widget_config')) {

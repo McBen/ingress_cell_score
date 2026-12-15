@@ -258,6 +258,7 @@ class _HistoryChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final mutedColor = Theme.of(context).colorScheme.onSurfaceVariant;
     final chronologicalCycles = cycles.reversed.toList();
     if (chronologicalCycles.isEmpty) {
       return const Center(child: Text('Keine Daten für Graph'));
@@ -306,7 +307,7 @@ class _HistoryChart extends StatelessWidget {
                 meta: meta,
                 child: Text(
                   formatCompact(v),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 10),
+                  style: TextStyle(color: mutedColor, fontSize: 10),
                 ),
               ),
             ),
@@ -322,10 +323,7 @@ class _HistoryChart extends StatelessWidget {
                     meta: meta,
                     child: Text(
                       'C${chronologicalCycles[idx].yearCycle.number}',
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 10,
-                      ),
+                      style: TextStyle(color: mutedColor, fontSize: 10),
                     ),
                   );
                 }
@@ -375,7 +373,7 @@ class _CycleHistoryCard extends StatelessWidget {
         ? AppColors.enlightened
         : reported?.leader == Faction.resistance
         ? AppColors.resistance
-        : AppColors.muted;
+        : Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Card(
       child: InkWell(
@@ -419,7 +417,10 @@ class _CycleHistoryCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 '${formatDayTime(cycle.startsAt)} – ${formatDayTime(cycle.endsAt)}',
-                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
               ),
               const SizedBox(height: 12),
               Row(
@@ -463,9 +464,12 @@ class _CycleHistoryCard extends StatelessWidget {
                   ),
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         'Checkpoints',
-                        style: TextStyle(color: AppColors.muted, fontSize: 11),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 11,
+                        ),
                       ),
                       Text(
                         '${score?.checkpoints.length ?? 0} / 35',

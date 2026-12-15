@@ -251,9 +251,9 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(
+                        : Icon(
                             Icons.my_location,
-                            color: AppColors.accent,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                     tooltip: 'Aktuelle Position übernehmen',
                     onPressed: _isLocating ? null : _determineCurrentPosition,
@@ -279,12 +279,12 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
                 },
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Assistent (Dropdowns):',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.muted,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 8),
@@ -438,21 +438,26 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
                   color: Theme.of(context).colorScheme.surfaceContainerHighest
                       .withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.outline),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Berechnete Koordinaten:',
-                      style: TextStyle(fontSize: 11, color: AppColors.muted),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     Text(
                       'Lat: ${coords.lat.toStringAsFixed(4)}, Lng: ${coords.lng.toStringAsFixed(4)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.accent,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ],
