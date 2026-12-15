@@ -1,11 +1,15 @@
 import 'dart:async';
 
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/logging/app_log.dart';
 import '../../auth/domain/intel_session.dart';
 import '../../auth/presentation/intel_login_page.dart';
 import '../../cells/presentation/cell_input_dialog.dart';
@@ -59,7 +63,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   }
 
   static const _widgetChannel = MethodChannel(
-    'net.mcben.cellscore/widget_config',
+    'com.example.ingress_cell_score/widget_config',
   );
   bool _configuringWidget = false;
 
@@ -124,6 +128,36 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     // normal rule applies: only cells older than the current checkpoint).
     await WidgetSyncService.markRefreshed(-1);
     await _scheduler?.checkNow();
+  }
+
+  /// Testphase: speichert das Log (Login- und Request-Zeiten) als Textdatei.
+  Future<void> _exportLog() async {
+    try {
+      final bytes = await AppLog.readAll();
+      if (!mounted) return;
+      if (bytes.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Noch kein Log vorhanden.')),
+        );
+        return;
+      }
+      final date = DateTime.now().toIso8601String().substring(0, 10);
+      final saved = await FilePicker.saveFile(
+        dialogTitle: 'Log speichern',
+        fileName: 'cellscore_log_$date.txt',
+        bytes: Uint8List.fromList(bytes),
+      );
+      if (saved != null && mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Log gespeichert.')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Log konnte nicht gespeichert werden: $e')),
+        );
+      }
+    }
   }
 
   void _showAbout() {
@@ -269,6 +303,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               switch (action) {
                 case _MenuAction.intelLogin:
                   _loginToIntel();
+                case _MenuAction.exportLog:
+                  _exportLog();
                 case _MenuAction.about:
                   _showAbout();
               }
@@ -277,6 +313,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               PopupMenuItem(
                 value: _MenuAction.intelLogin,
                 child: Text('Intel-Login'),
+              ),
+              PopupMenuItem(
+                value: _MenuAction.exportLog,
+                child: Text('Log exportieren'),
               ),
               PopupMenuItem(value: _MenuAction.about, child: Text('Über')),
             ],
@@ -356,7 +396,7 @@ class _DashboardContent extends ConsumerWidget {
   }
 }
 
-enum _MenuAction { intelLogin, about }
+enum _MenuAction { intelLogin, exportLog, about }
 
 /// Opens the Intel login and stores the new session. Returns `true` if the
 /// user logged in.

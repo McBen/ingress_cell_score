@@ -1,5 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../../core/logging/app_log.dart';
 import '../domain/intel_session.dart';
 
 class IntelSessionStorage {
@@ -20,6 +21,8 @@ class IntelSessionStorage {
       key: _keyCreatedAt,
       value: session.createdAt.toIso8601String(),
     );
+    // Nur der Zeitpunkt, nie Sitzungs-ID oder Token.
+    AppLog.write('intel-login', 'Anmeldung gespeichert');
   }
 
   Future<StoredIntelSession?> load() async {
@@ -49,6 +52,7 @@ class IntelSessionStorage {
     await _storage.delete(key: _keyCsrfToken);
     await _storage.delete(key: _keyVersion);
     await _storage.delete(key: _keyCreatedAt);
+    AppLog.write('intel-login', 'Anmeldung gelöscht');
   }
 }
 

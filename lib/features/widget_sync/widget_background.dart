@@ -4,6 +4,7 @@ import 'dart:ui' show DartPluginRegistrant;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/logging/app_log.dart';
 import '../score/domain/score_update_scheduler.dart';
 import '../score/presentation/providers.dart';
 
@@ -20,6 +21,9 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
 
+  AppLog.source = 'background';
+  AppLog.write('refresh', 'Hintergrund-Refresh gestartet');
+
   final container = ProviderContainer(retry: (retryCount, error) => null);
   try {
     final scheduler = ScoreUpdateScheduler(
@@ -29,11 +33,22 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
           container.read(intelSessionStorageProvider).load(),
     );
     await scheduler.refreshOnce();
+    AppLog.write('refresh', 'Hintergrund-Refresh beendet');
   } catch (e) {
+    AppLog.write(
+      'refresh',
+      'Hintergrund-Refresh fehlgeschlagen: ${e.runtimeType}',
+    );
     // The native side retries with a back-off, as long as the checkpoint is
     // not marked as refreshed.
-    developer.log('Background refresh failed: $e', name: 'AutoSync', level: 900);
+    developer.log(
+      'Background refresh failed: $e',
+      name: 'AutoSync',
+      level: 900,
+    );
   } finally {
     container.dispose();
+    // Der Isolate endet gleich: erst alle Zeilen schreiben.
+    await AppLog.flush();
   }
 }
