@@ -40,6 +40,7 @@ class IntelScoreServiceImpl implements IntelScoreService {
     final latE6 = (latitude * 1e6).round();
     final lngE6 = (longitude * 1e6).round();
 
+    AppLog.write('score-request', 'send request');
     final uri = Uri.parse('https://intel.ingress.com/r/getRegionScoreDetails');
 
     try {
