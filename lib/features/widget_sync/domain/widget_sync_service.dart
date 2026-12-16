@@ -12,6 +12,23 @@ class WidgetSyncService {
   /// a background refresh. Stored as String on purpose (no Int/Long mix-ups).
   static const refreshedKey = 'last_refresh_ok_checkpoint';
 
+  static const appVisibleKey = 'app_visible_until';
+
+  /// Heartbeat for the native side: while the app is in the foreground it
+  /// fetches by itself, so the background refresh must not send a second
+  /// request. The value expires on its own if the app is killed.
+  static Future<void> markAppVisible(
+    bool visible, {
+    Duration validFor = const Duration(seconds: 150),
+  }) async {
+    try {
+      final until = visible
+          ? DateTime.now().add(validFor).millisecondsSinceEpoch
+          : 0;
+      await HomeWidget.saveWidgetData<String>(appVisibleKey, '$until');
+    } catch (_) {}
+  }
+
   static Future<void> markRefreshed(int checkpointIndex) async {
     try {
       await HomeWidget.saveWidgetData<String>(refreshedKey, '$checkpointIndex');
@@ -51,7 +68,8 @@ class WidgetSyncService {
   /// Assigns [cellId] to one widget and makes sure it gets synced.
   static Future<void> assignCell(int widgetId, String cellId) async {
     await HomeWidget.saveWidgetData<String>('widget_cell_id_$widgetId', cellId);
-    final ids = await configuredWidgetIds()..add(widgetId);
+    final ids = await configuredWidgetIds()
+      ..add(widgetId);
     await HomeWidget.saveWidgetData<String>(_idsKey, ids.join(','));
   }
 

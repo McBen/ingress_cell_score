@@ -9,6 +9,7 @@ import '../../cells/domain/cell.dart';
 import '../../widget_sync/domain/widget_sync_service.dart';
 import '../data/demo_score_data.dart';
 import '../data/intel_score_service_impl.dart';
+import '../data/coalescing_intel_score_service.dart';
 import '../data/logging_intel_score_service.dart';
 import '../data/sqlite_score_repository.dart';
 import '../domain/cell_score.dart';
@@ -31,8 +32,10 @@ final hasIntelSessionProvider = FutureProvider<bool>((ref) async {
 });
 
 final intelScoreServiceProvider = Provider<IntelScoreService>(
-  (ref) => LoggingIntelScoreService(
-    IntelScoreServiceImpl(ref.watch(intelSessionStorageProvider)),
+  (ref) => CoalescingIntelScoreService(
+    LoggingIntelScoreService(
+      IntelScoreServiceImpl(ref.watch(intelSessionStorageProvider)),
+    ),
   ),
 );
 

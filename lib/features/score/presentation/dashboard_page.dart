@@ -16,7 +16,6 @@ import '../../cells/presentation/cell_input_dialog.dart';
 import '../../widget_sync/domain/widget_sync_service.dart';
 import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
-import '../domain/intel_score_service.dart';
 import '../domain/score_update_scheduler.dart';
 import 'cell_history_page.dart';
 import 'providers.dart';
@@ -32,7 +31,6 @@ class DashboardPage extends ConsumerStatefulWidget {
 
 class _DashboardPageState extends ConsumerState<DashboardPage> {
   ScoreUpdateScheduler? _scheduler;
-  String? _lastAutoSyncedCellId;
   Timer? _cycleTimer;
   late final AppLifecycleListener _lifecycle;
 
@@ -44,6 +42,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       serviceProvider: () => ref.read(intelScoreServiceProvider),
       sessionStorageProvider: () =>
           ref.read(intelSessionStorageProvider).load(),
+      onUpdated: _onScoresUpdated,
+      onSessionExpired: _onSessionExpired,
     );
     _scheduler?.start();
 
@@ -88,6 +88,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     _configuringWidget = true;
     try {
       await showCellInputDialog(context, ref, appWidgetId: widgetId);
+      // Die Zelle dieses Widgets kann neu sein: fehlende Daten sofort holen.
+      unawaited(_scheduler?.checkNow());
     } finally {
       _configuringWidget = false;
       try {
@@ -181,88 +183,20 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     );
   }
 
-  Future<void> _syncWithIntel(BuildContext context, WidgetRef ref) async {
-    final hasSession = ref.read(hasIntelSessionProvider).asData?.value ?? false;
-    if (!hasSession) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Keine Login-Daten vorhanden. Bitte bei Intel einloggen.',
-            ),
-          ),
-        );
-      }
-      return;
-    }
+  /// Der Scheduler ist die einzige Quelle für automatische Abrufe.
+  void _onScoresUpdated() {
+    if (!mounted) return;
+    ref.invalidate(dashboardProvider);
+  }
 
-    final repository = await ref.read(scoreRepositoryProvider.future);
-    final cell = await repository.selectedCell();
-    if (cell == null) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Keine Cell ausgewählt.')));
-      }
-      return;
-    }
-
-    final service = ref.read(intelScoreServiceProvider);
-
-    try {
-      final score = await service.fetchCellScore(
-        latitude: cell.latitude,
-        longitude: cell.longitude,
-      );
-      await repository.saveScore(score);
-
-      // Same path as the scheduler: updates the global AND all per-widget snapshots
-      await WidgetSyncService.sync(repository);
-
-      ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
-      ref.invalidate(dashboardProvider);
-      await ref.read(dashboardProvider.future);
-    } on IntelSessionExpiredException {
-      if (!context.mounted) return;
-      final result = await Navigator.of(context).push<(IntelSession, String)>(
-        MaterialPageRoute(builder: (_) => const IntelLoginPage()),
-      );
-      if (result != null) {
-        await ref.read(intelSessionStorageProvider).save(result.$1, result.$2);
-        ref.invalidate(hasIntelSessionProvider);
-        if (!context.mounted) return;
-        try {
-          final score = await service.fetchCellScore(
-            latitude: cell.latitude,
-            longitude: cell.longitude,
-          );
-          await repository.saveScore(score);
-
-          await WidgetSyncService.sync(repository);
-
-          ref.read(selectedCycleIdProvider.notifier).select(score.cycle.id);
-          ref.invalidate(dashboardProvider);
-          await ref.read(dashboardProvider.future);
-        } catch (e) {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Fehler beim Abrufen nach Login: $e')),
-            );
-          }
-        }
-      }
-    } on IntelException catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Intel-Fehler: ${e.runtimeType}')),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Fehler: $e')));
-      }
-    }
+  void _onSessionExpired() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Intel-Anmeldung abgelaufen.'),
+        action: SnackBarAction(label: 'Intel-Login', onPressed: _loginToIntel),
+      ),
+    );
   }
 
   @override
@@ -271,25 +205,14 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final hasSessionAsync = ref.watch(hasIntelSessionProvider);
     final hasSession = hasSessionAsync.asData?.value ?? false;
 
-    dashboard.whenData((data) {
-      if (hasSession && data != null && data.cell.id != _lastAutoSyncedCellId) {
-        final score = data.score;
-        final now = DateTime.now();
-        final currentCycle = Cycle.containing(now);
-
-        // Nur abrufen, wenn der letzte Abruf den aktuellen Checkpoint
-        // (Unixzeit / 5 h) noch nicht enthält.
-        if (score == null ||
-            (score.cycle == currentCycle &&
-                ScoreUpdateScheduler.checkpointIndex(score.updatedAt) <
-                    ScoreUpdateScheduler.checkpointIndex(now))) {
-          _lastAutoSyncedCellId = data.cell.id;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              _syncWithIntel(context, ref);
-            }
-          });
-        }
+    // Neue Cell gewählt (auch die erste): sofort prüfen, ob Daten fehlen. Der
+    // Scheduler holt nur Cells, die älter als der aktuelle Checkpoint sind.
+    ref.listen(dashboardProvider, (previous, next) {
+      if (previous == null || !previous.hasValue) return; // erster Ladevorgang
+      final oldId = previous.value?.cell.id;
+      final newId = next.value?.cell.id;
+      if (newId != null && newId != oldId) {
+        _scheduler?.checkNow();
       }
     });
 
@@ -336,7 +259,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           ),
           data: (data) => data == null
               ? const _Message(text: 'Noch keine Cell ausgewählt.')
-              : _DashboardContent(data: data, hasSession: hasSession),
+              : _DashboardContent(
+                  data: data,
+                  hasSession: hasSession,
+                  onLogin: _loginToIntel,
+                ),
         ),
       ),
     );
@@ -344,10 +271,15 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 }
 
 class _DashboardContent extends ConsumerWidget {
-  const _DashboardContent({required this.data, required this.hasSession});
+  const _DashboardContent({
+    required this.data,
+    required this.hasSession,
+    required this.onLogin,
+  });
 
   final DashboardData data;
   final bool hasSession;
+  final Future<void> Function() onLogin;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -358,7 +290,7 @@ class _DashboardContent extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       children: [
         if (!hasSession) ...[
-          const _LoginRequiredBanner(),
+          _LoginRequiredBanner(onLogin: onLogin),
           const SizedBox(height: 16),
         ],
         if (data.cell.isDemo) ...[
@@ -418,7 +350,9 @@ Future<bool> runIntelLogin(BuildContext context, WidgetRef ref) async {
 }
 
 class _LoginRequiredBanner extends ConsumerWidget {
-  const _LoginRequiredBanner();
+  const _LoginRequiredBanner({required this.onLogin});
+
+  final Future<void> Function() onLogin;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -459,7 +393,7 @@ class _LoginRequiredBanner extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
             FilledButton.icon(
-              onPressed: () => runIntelLogin(context, ref),
+              onPressed: onLogin,
               icon: const Icon(Icons.login),
               label: const Text('Bei Intel einloggen'),
             ),

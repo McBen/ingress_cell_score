@@ -41,6 +41,8 @@ object WidgetRefresh {
     private const val CHECKPOINT_MS = 5L * 3600L * 1000L
     private const val GRACE_MS = 15_000L // let the server publish the new checkpoint
     private const val RECHECK_MS = 60_000L // screen off / locked
+    /** Written by Dart while the app is in the foreground (heartbeat, String millis). */
+    private const val KEY_APP_VISIBLE_UNTIL = "app_visible_until"
     private const val BASE_RETRY_MS = 5L * 60_000L
     private const val MAX_RETRY_MS = 60L * 60_000L
     private const val MAX_BACKOFF_STEPS = 4
@@ -140,6 +142,14 @@ object WidgetRefresh {
         if (!isUserPresent(context)) {
             // Nobody is looking: no request. Check again shortly. The alarm is
             // non-waking, so this only runs while the device is awake.
+            scheduleAt(context, now + RECHECK_MS)
+            return
+        }
+
+        // The app is open and fetches by itself (its own scheduler): do not
+        // send a second request from the background isolate.
+        val appVisibleUntil = p.getString(KEY_APP_VISIBLE_UNTIL, null)?.toLongOrNull() ?: 0L
+        if (appVisibleUntil > now) {
             scheduleAt(context, now + RECHECK_MS)
             return
         }

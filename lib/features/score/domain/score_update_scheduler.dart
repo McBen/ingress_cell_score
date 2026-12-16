@@ -24,7 +24,15 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
     required this.repositoryProvider,
     required this.serviceProvider,
     required this.sessionStorageProvider,
+    this.onUpdated,
+    this.onSessionExpired,
   });
+
+  /// Called after new scores were stored (e.g. to refresh the dashboard).
+  final void Function()? onUpdated;
+
+  /// Called when Intel asks for a new login. No retry follows.
+  final void Function()? onSessionExpired;
 
   final Future<ScoreRepository> Function() repositoryProvider;
   final IntelScoreService Function() serviceProvider;
@@ -45,6 +53,8 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
   bool _appVisible = false;
   bool _widgetsVisible = false;
 
+  Timer? _heartbeat;
+
   bool get _isVisible => _started && (_appVisible || _widgetsVisible);
 
   /// Index of the 5-hour checkpoint window containing [time].
@@ -59,13 +69,32 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
     // lifecycleState is null before the first frame; the app was just opened.
     final state = binding.lifecycleState;
     _appVisible = state == null || state == AppLifecycleState.resumed;
+    _updateHeartbeat();
     _onVisibilityChanged();
   }
 
   void stop() {
     WidgetsBinding.instance.removeObserver(this);
     _started = false;
+    _appVisible = false;
+    _updateHeartbeat();
     _cancelTimers();
+  }
+
+  /// Tells the native background refresh that the app handles fetching itself
+  /// (prevents duplicate requests).
+  void _updateHeartbeat() {
+    _heartbeat?.cancel();
+    _heartbeat = null;
+    if (_started && _appVisible) {
+      WidgetSyncService.markAppVisible(true);
+      _heartbeat = Timer.periodic(
+        const Duration(seconds: 60),
+        (_) => WidgetSyncService.markAppVisible(true),
+      );
+    } else {
+      WidgetSyncService.markAppVisible(false);
+    }
   }
 
   /// To be called by the widget side (e.g. via the native widget provider /
@@ -82,6 +111,7 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
     final visible = state == AppLifecycleState.resumed;
     if (_appVisible == visible) return;
     _appVisible = visible;
+    _updateHeartbeat();
     _onVisibilityChanged();
   }
 
@@ -121,6 +151,9 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
     try {
       await _fetchDue(mayRequest: () => _isVisible);
       _retryCount = 0;
+    } on IntelSessionExpiredException {
+      // Retrying does not help; ask the user to log in again.
+      onSessionExpired?.call();
     } catch (e) {
       failed = true;
       developer.log('AutoSync error: $e', name: 'AutoSync', level: 900);
@@ -236,6 +269,7 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
 
     await WidgetSyncService.markRefreshed(currentIndex);
     if (fetched > 0) {
+      onUpdated?.call();
       developer.log(
         'AutoSync: Successfully updated $fetched cell(s).',
         name: 'AutoSync',
