@@ -404,14 +404,15 @@ class _LoginRequiredBanner extends ConsumerWidget {
   }
 }
 
-class _CycleHeader extends StatelessWidget {
+class _CycleHeader extends ConsumerWidget {
   const _CycleHeader({required this.cycle});
 
   final Cycle cycle;
 
   @override
-  Widget build(BuildContext context) {
-    final isCurrent = cycle == Cycle.containing(DateTime.now());
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentCycle = Cycle.containing(DateTime.now());
+    final isCurrent = cycle == currentCycle;
 
     return Row(
       children: [
@@ -439,6 +440,17 @@ class _CycleHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
+        // Nur sichtbar, wenn ein vergangener Cycle angezeigt wird.
+        if (!isCurrent) ...[
+          FilledButton.tonalIcon(
+            onPressed: () => ref
+                .read(selectedCycleIdProvider.notifier)
+                .select(currentCycle.id),
+            icon: const Icon(Icons.update),
+            label: const Text('Aktuell'),
+          ),
+          const SizedBox(width: 8),
+        ],
         OutlinedButton.icon(
           onPressed: () => Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => const CellHistoryPage())),
