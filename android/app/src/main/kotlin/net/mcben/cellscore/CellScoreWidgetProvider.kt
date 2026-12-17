@@ -9,7 +9,6 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.os.Bundle
@@ -82,20 +81,6 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
         updateAppWidget(context, appWidgetManager, appWidgetId, layoutFor(newOptions))
     }
 
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        if (intent.action == Intent.ACTION_CONFIGURATION_CHANGED) {
-            val appWidgetManager = AppWidgetManager.getInstance(context)
-            val appWidgetIds = appWidgetManager.getAppWidgetIds(
-                android.content.ComponentName(context, CellScoreWidgetProvider::class.java)
-            )
-            for (appWidgetId in appWidgetIds) {
-                val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
-                updateAppWidget(context, appWidgetManager, appWidgetId, layoutFor(options))
-            }
-        }
-    }
-
     companion object {
         private const val TAG = "CellScoreWidget"
         const val CHECKPOINT_MS = 5L * 3600L * 1000L
@@ -132,11 +117,8 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
         private const val COMPACT_CHART_MARGIN_DP = 16f // 2 x 8dp around the sparkline
 
         /** IITC's signature yellow */
-        private val COLOR_IITC_YELLOW = Color.parseColor("#FFFFCE00")
 
-        private val COLOR_ENL = Color.parseColor("#FF00FF66")
-        private val COLOR_RES = Color.parseColor("#FF00CCFF")
-        private val COLOR_MUTED = Color.parseColor("#FF9E9E9E")
+        // Day/night colors live in res/values(-night)/colors.xml
 
         /** 123456 -> "123k", 1234567 -> "1.2M" */
         private fun formatCompact(n: Int): String = when {
@@ -149,7 +131,14 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
          * Minimal chart: ENL and RES lines only, transparent background, no axes.
          * X positions follow the checkpoint index (35 points), like the big chart.
          */
-        private fun sparkline(history: JSONArray, widthPx: Int, heightPx: Int, strokePx: Float): Bitmap? {
+        private fun sparkline(
+            history: JSONArray,
+            widthPx: Int,
+            heightPx: Int,
+            strokePx: Float,
+            enlColor: Int,
+            resColor: Int
+        ): Bitmap? {
             val n = history.length()
             if (n < 2) return null
 
@@ -196,8 +185,8 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                 canvas.drawPath(path, paint)
             }
 
-            drawSeries(1, COLOR_ENL)
-            drawSeries(2, COLOR_RES)
+            drawSeries(1, enlColor)
+            drawSeries(2, resColor)
             return bitmap
         }
 
@@ -207,6 +196,10 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int,
             layoutId: Int = R.layout.cell_score_widget_medium
         ) {
+            val colEnl = context.getColor(R.color.cs_enlightened)
+            val colRes = context.getColor(R.color.cs_resistance)
+            val colMuted = context.getColor(R.color.cs_muted)
+            val colCellName = context.getColor(R.color.cs_cellname)
             val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
             val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
 
@@ -274,7 +267,7 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             // Compact (one-row) layout
             val compact = layoutId == R.layout.cell_score_widget_small
             var leadText = "-"
-            var leadColor = COLOR_MUTED
+            var leadColor = colMuted
             var historyArray: JSONArray? = null
 
             // The current cycle and its next checkpoint come from the clock, never from the
@@ -310,9 +303,9 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                         else -> "Gleichstand"
                     }
                     leadColor = when {
-                        diff > 0 -> COLOR_ENL
-                        diff < 0 -> COLOR_RES
-                        else -> COLOR_MUTED
+                        diff > 0 -> colEnl
+                        diff < 0 -> colRes
+                        else -> colMuted
                     }
 
                     val snapshotCycleId = json.optLong("cycleId", -1L)
@@ -323,7 +316,7 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                     if (outdated) {
                         diffStr += " (alt)"
                         leadText += " (alt)"
-                        leadColor = COLOR_MUTED
+                        leadColor = colMuted
                     } else {
                         historyArray = history
                         val historyCount = history?.length()
@@ -340,18 +333,6 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             }
 
             val views = RemoteViews(context.packageName, layoutId)
-
-            val isNightMode = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-            val bgColor = if (isNightMode) Color.parseColor("#121212") else Color.parseColor("#FFFFFF")
-            val primaryTextColor = if (isNightMode) Color.WHITE else Color.parseColor("#1F2937")
-            val mutedTextColor = if (isNightMode) Color.parseColor("#AAAAAA") else Color.parseColor("#57606A")
-
-            views.setInt(R.id.widget_root, "setBackgroundColor", bgColor)
-            views.setTextColor(R.id.widget_enl_score, primaryTextColor)
-            views.setTextColor(R.id.widget_res_score, primaryTextColor)
-            views.setTextColor(R.id.widget_diff, mutedTextColor)
-            views.setTextColor(R.id.widget_checkpoints_info, mutedTextColor)
-
             views.setTextViewText(R.id.widget_cell_name, cellName)
             views.setTextViewText(R.id.widget_enl_score, enlScore)
             views.setTextViewText(R.id.widget_res_score, resScore)
@@ -404,11 +385,10 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                 val chartHeightDp = COMPACT_CHART_HEIGHT_DP
                 val showChart = chartWidthDp >= COMPACT_CHART_MIN_WIDTH_DP
 
-                views.setTextColor(R.id.widget_cell_name, COLOR_IITC_YELLOW)
+                views.setTextColor(R.id.widget_cell_name, colCellName)
                 views.setTextViewText(R.id.widget_diff, leadText)
                 views.setTextColor(R.id.widget_diff, leadColor)
                 views.setTextViewText(R.id.widget_checkpoints_info, compactCheckpoint)
-                views.setTextColor(R.id.widget_checkpoints_info, mutedTextColor)
                 views.setViewVisibility(
                     R.id.widget_checkpoints_info,
                     if (showCheckpoint) View.VISIBLE else View.GONE
@@ -421,7 +401,9 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                         history,
                         (chartWidthDp * density).toInt(),
                         (chartHeightDp * density).toInt(),
-                        1.5f * density
+                        1.5f * density,
+                        colEnl,
+                        colRes
                     )
                 } else null
                 if (spark != null) {

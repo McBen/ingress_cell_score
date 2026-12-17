@@ -259,6 +259,7 @@ class _HistoryChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mutedColor = Theme.of(context).colorScheme.onSurfaceVariant;
+    final gridColor = Theme.of(context).colorScheme.outline;
     final chronologicalCycles = cycles.reversed.toList();
     if (chronologicalCycles.isEmpty) {
       return const Center(child: Text('Keine Daten für Graph'));
@@ -295,7 +296,11 @@ class _HistoryChart extends StatelessWidget {
         minY: 0,
         maxY: maxVal * 1.15,
         borderData: FlBorderData(show: false),
-        gridData: const FlGridData(drawVerticalLine: false),
+        gridData: FlGridData(
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (_) =>
+              FlLine(color: gridColor, strokeWidth: 1),
+        ),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(),
           rightTitles: const AxisTitles(),
@@ -335,13 +340,13 @@ class _HistoryChart extends StatelessWidget {
         lineBarsData: [
           LineChartBarData(
             spots: enlSpots,
-            color: AppColors.of(Faction.enlightened),
+            color: AppColors.faction(context, Faction.enlightened),
             barWidth: 3,
             dotData: const FlDotData(show: true),
           ),
           LineChartBarData(
             spots: resSpots,
-            color: AppColors.of(Faction.resistance),
+            color: AppColors.faction(context, Faction.resistance),
             barWidth: 3,
             dashArray: [5, 5],
             dotData: const FlDotData(show: true),
@@ -370,9 +375,9 @@ class _CycleHistoryCard extends StatelessWidget {
     final res = reported != null ? formatScore(reported.resistance) : '-';
     final leader = reported?.leader?.label ?? 'Unbekannt';
     final leaderColor = reported?.leader == Faction.enlightened
-        ? AppColors.enlightened
+        ? AppColors.faction(context, Faction.enlightened)
         : reported?.leader == Faction.resistance
-        ? AppColors.resistance
+        ? AppColors.faction(context, Faction.resistance)
         : Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Card(
@@ -428,10 +433,13 @@ class _CycleHistoryCard extends StatelessWidget {
                 children: [
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         'ENL',
                         style: TextStyle(
-                          color: AppColors.enlightened,
+                          color: AppColors.faction(
+                            context,
+                            Faction.enlightened,
+                          ),
                           fontSize: 11,
                         ),
                       ),
@@ -446,10 +454,10 @@ class _CycleHistoryCard extends StatelessWidget {
                   ),
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         'RES',
                         style: TextStyle(
-                          color: AppColors.resistance,
+                          color: AppColors.faction(context, Faction.resistance),
                           fontSize: 11,
                         ),
                       ),

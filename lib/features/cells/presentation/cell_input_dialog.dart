@@ -512,17 +512,9 @@ Future<void> showCellInputDialog(
           await WidgetSyncService.assignCell(appWidgetId, cell.id);
         }
 
-        try {
-          final service = ref.read(intelScoreServiceProvider);
-          final score = await service.fetchCellScore(
-            latitude: cell.latitude,
-            longitude: cell.longitude,
-          );
-          await repository.saveScore(score);
-          await WidgetSyncService.sync(repository);
-        } catch (_) {
-          await WidgetSyncService.sync(repository);
-        }
+        // No request here: the dashboard's scheduler fetches missing data for
+        // the new cell (single request source). Only show what is stored.
+        await WidgetSyncService.sync(repository);
 
         if (appWidgetId == null) {
           ref.read(selectedCycleIdProvider.notifier).select(null);

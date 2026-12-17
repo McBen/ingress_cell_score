@@ -27,9 +27,9 @@ class ScoreChart extends StatelessWidget {
     }
 
     final outlineColor = Theme.of(context).colorScheme.outline;
-    final primaryColor = Theme.of(context).colorScheme.primary;
     final mutedColor = Theme.of(context).colorScheme.onSurfaceVariant;
-    final bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final tooltipColor = Theme.of(context).colorScheme.surfaceContainerHighest;
+    final dotStroke = Theme.of(context).colorScheme.surface;
 
     final highest = score.checkpoints.fold<int>(
       0,
@@ -68,18 +68,42 @@ class ScoreChart extends StatelessWidget {
                 verticalLines: [
                   VerticalLine(
                     x: latest.checkpoint.toDouble(),
-                    color: primaryColor,
+                    color: mutedColor,
                     strokeWidth: 1,
                     dashArray: [3, 4],
                   ),
                 ],
               ),
-              lineTouchData: _touch(bgColor),
+              lineTouchData: _touch(context, tooltipColor),
               lineBarsData: [
-                _line(Faction.enlightened, latest.checkpoint, isTrend: false),
-                _line(Faction.resistance, latest.checkpoint, isTrend: false),
-                _line(Faction.enlightened, latest.checkpoint, isTrend: true),
-                _line(Faction.resistance, latest.checkpoint, isTrend: true),
+                _line(
+                  context,
+                  dotStroke,
+                  Faction.enlightened,
+                  latest.checkpoint,
+                  isTrend: false,
+                ),
+                _line(
+                  context,
+                  dotStroke,
+                  Faction.resistance,
+                  latest.checkpoint,
+                  isTrend: false,
+                ),
+                _line(
+                  context,
+                  dotStroke,
+                  Faction.enlightened,
+                  latest.checkpoint,
+                  isTrend: true,
+                ),
+                _line(
+                  context,
+                  dotStroke,
+                  Faction.resistance,
+                  latest.checkpoint,
+                  isTrend: true,
+                ),
               ],
             ),
           ),
@@ -108,8 +132,14 @@ class ScoreChart extends StatelessWidget {
     return result;
   }
 
-  LineChartBarData _line(Faction faction, int latest, {required bool isTrend}) {
-    final color = AppColors.of(faction);
+  LineChartBarData _line(
+    BuildContext context,
+    Color dotStroke,
+    Faction faction,
+    int latest, {
+    required bool isTrend,
+  }) {
+    final color = AppColors.faction(context, faction);
     final values = isTrend
         ? _calculateTrendSeries(faction, latest)
         : score.series(faction);
@@ -132,7 +162,7 @@ class ScoreChart extends StatelessWidget {
             radius: isLatest ? 5 : 2,
             color: color,
             strokeWidth: isLatest ? 2 : 0,
-            strokeColor: Colors.white,
+            strokeColor: dotStroke,
           );
         },
       ),
@@ -175,7 +205,7 @@ class ScoreChart extends StatelessWidget {
     );
   }
 
-  LineTouchData _touch(Color bgColor) {
+  LineTouchData _touch(BuildContext context, Color bgColor) {
     return LineTouchData(
       getTouchedSpotIndicator: (barData, spotIndexes) {
         // Trendlinien sind die gestrichelten: keine Hilfslinie, kein Punkt
@@ -196,7 +226,7 @@ class ScoreChart extends StatelessWidget {
             // Trendlinien (2 und 3) ausblenden, aber nicht aus der Liste entfernen
             if (spot.barIndex > 1) return null;
 
-            final item = _tooltipItem(spot, isFirst: isFirst);
+            final item = _tooltipItem(context, spot, isFirst: isFirst);
             isFirst = false;
             return item;
           }).toList();
@@ -205,7 +235,11 @@ class ScoreChart extends StatelessWidget {
     );
   }
 
-  LineTooltipItem _tooltipItem(LineBarSpot spot, {required bool isFirst}) {
+  LineTooltipItem _tooltipItem(
+    BuildContext context,
+    LineBarSpot spot, {
+    required bool isFirst,
+  }) {
     final faction = spot.barIndex == 0
         ? Faction.enlightened
         : Faction.resistance;
@@ -216,7 +250,7 @@ class ScoreChart extends StatelessWidget {
         : '';
     return LineTooltipItem(
       '$header${faction.label}: ${formatScore(value)}${_delta(faction, cp, value)}',
-      TextStyle(color: AppColors.of(faction), fontSize: 12),
+      TextStyle(color: AppColors.faction(context, faction), fontSize: 12),
     );
   }
 
@@ -241,7 +275,10 @@ class _LegendEntry extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('———', style: TextStyle(color: AppColors.of(faction))),
+        Text(
+          '———',
+          style: TextStyle(color: AppColors.faction(context, faction)),
+        ),
         const SizedBox(width: 6),
         Text(faction.label),
       ],

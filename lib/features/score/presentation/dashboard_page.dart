@@ -360,22 +360,22 @@ class _LoginRequiredBanner extends ConsumerWidget {
       color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.warning),
+        side: BorderSide(color: AppColors.warningOf(context)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.lock_outline, color: AppColors.warning),
-                SizedBox(width: 10),
+                Icon(Icons.lock_outline, color: AppColors.warningOf(context)),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Keine Intel-Anmeldedaten',
                     style: TextStyle(
-                      color: AppColors.warning,
+                      color: AppColors.warningOf(context),
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                     ),
@@ -427,7 +427,7 @@ class _CycleHeader extends ConsumerWidget {
                 style: TextStyle(
                   color: isCurrent
                       ? Theme.of(context).colorScheme.onSurfaceVariant
-                      : AppColors.warning,
+                      : AppColors.warningOf(context),
                   fontSize: 12,
                 ),
               ),
@@ -555,17 +555,17 @@ class _DemoBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.warning),
+        border: Border.all(color: AppColors.warningOf(context)),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.science_outlined, color: AppColors.warning),
-          SizedBox(width: 10),
+          Icon(Icons.science_outlined, color: AppColors.warningOf(context)),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               'DEMO – synthetische Testdaten, keine Werte aus Ingress Intel.',
-              style: TextStyle(color: AppColors.warning),
+              style: TextStyle(color: AppColors.warningOf(context)),
             ),
           ),
         ],

@@ -21,7 +21,8 @@ class ScoreSummary extends StatelessWidget {
     } else if (leader == null) {
       status = 'Gleichstand';
     } else {
-      status = '${leader.label} führt mit '
+      status =
+          '${leader.label} führt mit '
           '${formatScore(reported.difference.abs())}';
     }
 
@@ -49,8 +50,10 @@ class ScoreSummary extends StatelessWidget {
               status,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: leader == null ? null : AppColors.of(leader),
-                  ),
+                color: leader == null
+                    ? null
+                    : AppColors.faction(context, leader),
+              ),
             ),
           ),
         ),
@@ -67,7 +70,7 @@ class _FactionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = AppColors.of(faction);
+    final color = AppColors.faction(context, faction);
     final amount = value;
     return Card(
       child: Padding(

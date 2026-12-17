@@ -23,13 +23,12 @@ class WidgetChartGenerator {
 
     final isDark =
         ui.PlatformDispatcher.instance.platformBrightness == ui.Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF121212) : const Color(0xFFFFFFFF);
+    // Transparent: the widget background (day/night resource) shows through.
     final gridColor = isDark
-        ? const Color(0xFF333333)
-        : const Color(0xFFE1E4E8);
-
-    final bgPaint = Paint()..color = bgColor;
-    canvas.drawRect(const Rect.fromLTWH(0, 0, width, height), bgPaint);
+        ? const Color(0xFF2F4563)
+        : const Color(0xFFD3DCE7);
+    final enlColor = isDark ? const Color(0xFF26B66D) : const Color(0xFF16834C);
+    final resColor = isDark ? const Color(0xFF48A9FF) : const Color(0xFF1676D2);
 
     int minY = double.maxFinite.toInt();
     int maxY = 0;
@@ -55,12 +54,12 @@ class WidgetChartGenerator {
     );
 
     final enlPaint = Paint()
-      ..color = const Color(0xFF00FF66)
+      ..color = enlColor
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
 
     final resPaint = Paint()
-      ..color = const Color(0xFF00CCFF)
+      ..color = resColor
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
 

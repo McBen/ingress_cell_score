@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cs_widget_bg">#FFFFFFFF</color>
+    <color name="cs_text">#FF172438</color>
+    <color name="cs_muted">#FF56667C</color>
+    <color name="cs_cellname">#FFA87F00</color>
+    <color name="cs_warning">#FFB45309</color>
+    <color name="cs_resistance">#FF1676D2</color>
+    <color name="cs_enlightened">#FF16834C</color>
+    <color name="cs_machina">#FFD92D3F</color>
+</resources>

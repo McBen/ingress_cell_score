@@ -6,7 +6,6 @@
   widget is too narrow (see COMPACT_* constants in CellScoreWidgetProvider).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_compact_background"
@@ -35,7 +34,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#FFFFCE00"
+                android:textColor="@color/cs_cellname"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -45,7 +44,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="4dp"
                 android:text="DEMO"
-                android:textColor="#FFFFB300"
+                android:textColor="@color/cs_warning"
                 android:textSize="8sp"
                 android:visibility="gone" />
         </LinearLayout>
@@ -56,7 +55,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#FF9E9E9E"
+            android:textColor="@color/cs_muted"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -77,7 +76,7 @@
         android:layout_height="wrap_content"
         android:gravity="end"
         android:maxLines="2"
-        android:textColor="#FF9E9E9E"
+        android:textColor="@color/cs_muted"
         android:textSize="10sp" />
 
     <!-- The provider also sets these; they are not shown in the compact layout. -->
