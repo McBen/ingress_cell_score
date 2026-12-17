@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Medium widget: name + last change / chart / scores / lead + checkpoint
+  Medium widget (grows with the widget; the chart takes the free height):
+  name + checkpoint number / share bar / chart / scores with change / next checkpoint + cycle end
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -10,7 +11,7 @@
     android:clickable="true"
     android:focusable="true"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -30,18 +31,6 @@
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <!-- e.g. "(res +1k)": who made the bigger jump at the last checkpoint -->
-        <TextView
-            android:id="@+id/widget_last_change"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="6dp"
-            android:maxLines="1"
-            android:textColor="@color/cs_muted"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
         <TextView
             android:id="@+id/widget_demo_badge"
             android:layout_width="wrap_content"
@@ -54,19 +43,74 @@
             android:textSize="10sp"
             android:textStyle="bold"
             android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/widget_checkpoint_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:maxLines="1"
+            android:text="Checkpoint -/35"
+            android:textColor="@color/cs_muted"
+            android:textSize="11sp" />
     </LinearLayout>
 
+    <!-- Share of the current score: ENL (left) against RES (right) -->
+    <LinearLayout
+        android:id="@+id/widget_pct_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_enl_pct"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="-"
+            android:textColor="@color/cs_enlightened"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_res_pct"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:text="-"
+            android:textColor="@color/cs_resistance"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/widget_share_bar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_marginTop="3dp"
+        android:indeterminate="false"
+        android:max="1000"
+        android:maxHeight="8dp"
+        android:minHeight="8dp"
+        android:progress="500"
+        android:progressDrawable="@drawable/widget_share_bar" />
+
+    <!-- Takes all the height the other rows leave free -->
     <ImageView
         android:id="@+id/widget_chart_image"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
+        android:layout_height="0dp"
         android:layout_marginTop="6dp"
+        android:layout_marginBottom="6dp"
+        android:layout_weight="1"
         android:scaleType="fitXY" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
         android:orientation="horizontal">
 
         <LinearLayout
@@ -90,6 +134,14 @@
                 android:textColor="@color/cs_text"
                 android:textSize="15sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_enl_delta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="@color/cs_muted"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -114,33 +166,55 @@
                 android:textColor="@color/cs_text"
                 android:textSize="15sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_res_delta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="@color/cs_muted"
+                android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="6dp"
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/widget_diff"
+            android:id="@+id/widget_next_checkpoint"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Differenz: -"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Nächster CP: -"
             android:textColor="@color/cs_muted"
             android:textSize="11sp" />
 
         <TextView
-            android:id="@+id/widget_checkpoints_info"
-            android:layout_width="0dp"
+            android:id="@+id/widget_cycle_end"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_marginLeft="8dp"
             android:gravity="end"
-            android:text="Checkpoints: -"
+            android:maxLines="1"
             android:textColor="@color/cs_muted"
             android:textSize="11sp" />
     </LinearLayout>
 
+    <!-- Set by the provider in every layout; not shown here. -->
+    <TextView
+        android:id="@+id/widget_diff"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/widget_checkpoints_info"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
 </LinearLayout>
