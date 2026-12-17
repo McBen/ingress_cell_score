@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  One-row widget (about 4x1):
-  [ cell name / lead ]  [ sparkline ]  [ CP n / time ]
-  The sparkline and the checkpoint column are hidden by the provider when the
-  widget is too narrow (see COMPACT_* constants in CellScoreWidgetProvider).
+  One-row widget. Content depends on the width (see CellScoreWidgetProvider):
+    1 cell : [ lead ]                                   e.g. "RES +1.2M"
+    2 cells: [ lead ] [ CP / time ]
+    3+     : [ cell name / lead ] [ sparkline ] [ CP / time ]
+  The sparkline uses the full height of the row.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_compact_background"
-    android:gravity="center_vertical"
+    android:gravity="center"
     android:orientation="horizontal"
     android:paddingLeft="14dp"
     android:paddingTop="9dp"
@@ -23,6 +25,7 @@
         android:orientation="vertical">
 
         <LinearLayout
+            android:id="@+id/widget_name_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
@@ -54,21 +57,22 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:maxLines="1"
+            android:maxLines="2"
             android:textColor="@color/cs_muted"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- Full row height; the provider sizes the bitmap to match -->
     <ImageView
         android:id="@+id/widget_chart_image"
         android:layout_width="0dp"
-        android:layout_height="22dp"
+        android:layout_height="match_parent"
         android:layout_weight="1"
         android:layout_marginLeft="8dp"
         android:layout_marginRight="8dp"
         android:scaleType="fitXY"
-        android:visibility="invisible" />
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/widget_checkpoints_info"
@@ -76,6 +80,7 @@
         android:layout_height="wrap_content"
         android:gravity="end"
         android:maxLines="2"
+        android:paddingLeft="8dp"
         android:textColor="@color/cs_muted"
         android:textSize="10sp" />
 

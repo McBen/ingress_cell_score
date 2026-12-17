@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   One widget for all sizes. The provider picks the layout from the current size:
-  one row tall -> compact, taller -> medium. Resizable in both directions.
+  height: one row -> compact, medium, tall -> large.
+  width (compact): 1 cell -> lead only, 2 cells -> + next checkpoint, 3+ -> full.
+  Resizable in both directions, down to 1x1.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="250dp"
     android:minHeight="110dp"
-    android:minResizeWidth="110dp"
+    android:minResizeWidth="40dp"
     android:minResizeHeight="40dp"
     android:targetCellWidth="4"
     android:targetCellHeight="2"

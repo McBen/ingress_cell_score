@@ -23,8 +23,8 @@ import java.util.Date
 
 /**
  * The one and only widget. Its layout follows the widget's size: one row tall
- * shows the compact layout, anything taller the medium layout. Resizing a widget
- * switches between them in both directions (see [layoutFor]).
+ * shows the compact layout, taller the medium layout, tall enough the large one.
+ * Resizing a widget switches between them in both directions (see [layoutFor]).
  */
 class CellScoreWidgetProvider : AppWidgetProvider() {
 
@@ -64,10 +64,10 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
     private fun layoutFor(options: Bundle): Int {
         // Height as reported by the launcher in dp; 0 while it is still unknown
         val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
-        return if (minHeight in 1 until COMPACT_MAX_HEIGHT_DP) {
-            R.layout.cell_score_widget_small
-        } else {
-            R.layout.cell_score_widget_medium
+        return when {
+            minHeight in 1 until COMPACT_MAX_HEIGHT_DP -> R.layout.cell_score_widget_small
+            minHeight >= LARGE_MIN_HEIGHT_DP -> R.layout.cell_score_widget_large
+            else -> R.layout.cell_score_widget_medium
         }
     }
 
@@ -108,15 +108,25 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             -1L
         }
 
-        // Compact (one-row) layout thresholds, in dp as reported by the launcher
-        private const val COMPACT_MAX_HEIGHT_DP = 90
-        private const val COMPACT_CHECKPOINT_MIN_DP = 150 // ~3 cells
+        // Layout thresholds, in dp as reported by the launcher. A launcher cell is
+        // roughly 70 dp, so these are the boundaries between 1/2/3 cells.
+        private const val COMPACT_MAX_HEIGHT_DP = 90 // below: one row
+        private const val LARGE_MIN_HEIGHT_DP = 200 // from here: large layout
+
+        // Compact layout by width: 1 cell = lead only, 2 cells = + next checkpoint,
+        // 3+ cells = name, sparkline, checkpoint and lead.
+        private const val COMPACT_ONE_CELL_MAX_DP = 100
+        private const val COMPACT_TWO_CELL_MAX_DP = 190
         private const val COMPACT_CHART_MIN_WIDTH_DP = 48f // hide the sparkline below this width
         private const val COMPACT_PADDING_DP = 28f // 2 x 14dp, see cell_score_widget_small.xml
-        private const val COMPACT_CHART_HEIGHT_DP = 22f // same as the ImageView height
         private const val COMPACT_CHART_MARGIN_DP = 16f // 2 x 8dp around the sparkline
+        private const val COMPACT_CHECKPOINT_COLUMN_DP = 56f // text + 8dp padding
+        // Insets (2 x 6dp) and padding (2 x 9dp) around the row: the sparkline fills the rest
+        private const val COMPACT_VERTICAL_CHROME_DP = 30f
 
-        /** IITC's signature yellow */
+        // Large layout: padding 2 x 12dp; everything except the chart needs about 150dp
+        private const val LARGE_PADDING_DP = 24f
+        private const val LARGE_CHROME_DP = 150f
 
         // Day/night colors live in res/values(-night)/colors.xml
 
@@ -137,7 +147,8 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             heightPx: Int,
             strokePx: Float,
             enlColor: Int,
-            resColor: Int
+            resColor: Int,
+            gridColor: Int = 0
         ): Bitmap? {
             val n = history.length()
             if (n < 2) return null
@@ -159,6 +170,17 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
 
+            // The line stays 6% away from the top and bottom edge
+            val pad = strokePx + heightPx * 0.06f
+
+            if (gridColor != 0) {
+                val gridPaint = Paint().apply {
+                    this.color = gridColor
+                    strokeWidth = maxOf(1f, strokePx / 2f)
+                }
+                canvas.drawLine(0f, heightPx / 2f, widthPx.toFloat(), heightPx / 2f, gridPaint)
+            }
+
             fun drawSeries(col: Int, color: Int) {
                 val path = Path()
                 var started = false
@@ -167,7 +189,7 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                     val v = row.optLong(col, -1)
                     if (v < 0) continue
                     val x = i / (CHECKPOINT_COUNT - 1f) * widthPx
-                    val y = heightPx - strokePx - (v - min) / range * (heightPx - 2 * strokePx)
+                    val y = heightPx - pad - (v - min) / range * (heightPx - 2 * pad)
                     if (!started) {
                         path.moveTo(x, y)
                         started = true
@@ -188,6 +210,29 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             drawSeries(1, enlColor)
             drawSeries(2, resColor)
             return bitmap
+        }
+
+        /**
+         * Who made the bigger jump at the last checkpoint, e.g. "(res +1k)" / "(enl -2k)".
+         * Returns text and faction (true = ENL), or null if there is nothing to compare.
+         */
+        private fun lastChange(history: JSONArray?): Pair<String, Boolean>? {
+            if (history == null || history.length() < 2) return null
+            val prev = history.optJSONArray(history.length() - 2) ?: return null
+            val last = history.optJSONArray(history.length() - 1) ?: return null
+            val prevEnl = prev.optLong(1, -1)
+            val prevRes = prev.optLong(2, -1)
+            val lastEnl = last.optLong(1, -1)
+            val lastRes = last.optLong(2, -1)
+            if (prevEnl < 0 || prevRes < 0 || lastEnl < 0 || lastRes < 0) return null
+            val dEnl = lastEnl - prevEnl
+            val dRes = lastRes - prevRes
+            if (dEnl == 0L && dRes == 0L) return null
+            val enl = Math.abs(dEnl) > Math.abs(dRes)
+            val d = if (enl) dEnl else dRes
+            val sign = if (d > 0) "+" else "-"
+            val text = "(${if (enl) "enl" else "res"} $sign${formatCompact(Math.abs(d).toInt())})"
+            return Pair(text, enl)
         }
 
         fun updateAppWidget(
@@ -269,6 +314,10 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             var leadText = "-"
             var leadColor = colMuted
             var historyArray: JSONArray? = null
+            var enlValue = -1
+            var resValue = -1
+            var recordedCount: Int? = null
+            val large = layoutId == R.layout.cell_score_widget_large
 
             // The current cycle and its next checkpoint come from the clock, never from the
             // snapshot: a stale snapshot must not change which cycle the widget describes.
@@ -293,6 +342,8 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                     val enl = json.optInt("enlightened", -1)
                     val res = json.optInt("resistance", -1)
                     val diff = json.optInt("difference", 0)
+                    enlValue = enl
+                    resValue = res
                     if (enl >= 0) enlScore = enl.toString()
                     if (res >= 0) resScore = res.toString()
                     diffStr = if (diff > 0) "ENL +$diff" else if (diff < 0) "RES +${-diff}" else "Gleichstand"
@@ -320,6 +371,7 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                     } else {
                         historyArray = history
                         val historyCount = history?.length()
+                        recordedCount = historyCount
                         checkpointsInfo = "CP $nextCp um $nextCpTime (${historyCount ?: "-"}/35)"
                     }
                 } catch (e: Exception) {
@@ -349,8 +401,8 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                 )
             } catch (_: Exception) {}
 
-            // The compact layout draws its own sparkline below
-            if (!compact && chartPath != null) {
+            // Compact and large draw their own sparkline below; medium uses the Dart PNG
+            if (!compact && !large && chartPath != null) {
                 val bitmap = BitmapFactory.decodeFile(chartPath)
                 if (bitmap != null) {
                     try {
@@ -371,20 +423,29 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                 } catch (_: Exception) {}
             }
 
+            var nameHidden = false
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val widgetWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+                .takeIf { it > 0 } ?: 250
+            val widgetHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+                .takeIf { it > 0 } ?: 60
+            val density = context.resources.displayMetrics.density
+            fun px(dp: Float) = (dp * density).toInt()
+
             if (compact) {
-                val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
-                val widgetWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-                    .takeIf { it > 0 } ?: 250
-                val showCheckpoint = widgetWidthDp >= COMPACT_CHECKPOINT_MIN_DP
+                val oneCell = widgetWidthDp < COMPACT_ONE_CELL_MAX_DP
+                val showName = widgetWidthDp >= COMPACT_TWO_CELL_MAX_DP
+                val showCheckpoint = !oneCell
+                nameHidden = !showName
 
-                // The sparkline fills whatever the name and checkpoint columns leave free
-                val nameColumnDp = (maxOf(cellName?.length ?: 0, leadText.length) * 7f).coerceIn(48f, 130f)
-                val checkpointColumnDp = if (showCheckpoint) 48f else 0f
-                val chartWidthDp = widgetWidthDp - COMPACT_PADDING_DP - nameColumnDp -
-                        checkpointColumnDp - COMPACT_CHART_MARGIN_DP
-                val chartHeightDp = COMPACT_CHART_HEIGHT_DP
-                val showChart = chartWidthDp >= COMPACT_CHART_MIN_WIDTH_DP
+                // 1 cell: every dp counts, use almost the whole width
+                if (oneCell) {
+                    views.setViewPadding(R.id.widget_root, px(2f), px(2f), px(2f), px(2f))
+                } else {
+                    views.setViewPadding(R.id.widget_root, px(14f), px(9f), px(14f), px(9f))
+                }
 
+                views.setViewVisibility(R.id.widget_name_row, if (showName) View.VISIBLE else View.GONE)
                 views.setTextColor(R.id.widget_cell_name, colCellName)
                 views.setTextViewText(R.id.widget_diff, leadText)
                 views.setTextColor(R.id.widget_diff, leadColor)
@@ -394,13 +455,22 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                     if (showCheckpoint) View.VISIBLE else View.GONE
                 )
 
-                val density = context.resources.displayMetrics.density
+                // The sparkline fills whatever the name and checkpoint columns leave free
+                val nameColumnDp = (maxOf(if (showName) cellName?.length ?: 0 else 0, leadText.length) * 7f)
+                    .coerceIn(48f, 130f)
+                val checkpointColumnDp = if (showCheckpoint) COMPACT_CHECKPOINT_COLUMN_DP else 0f
+                val chartWidthDp = widgetWidthDp - COMPACT_PADDING_DP - nameColumnDp -
+                        checkpointColumnDp - COMPACT_CHART_MARGIN_DP
+                // Full row height (minus insets and padding)
+                val chartHeightDp = (widgetHeightDp - COMPACT_VERTICAL_CHROME_DP).coerceIn(16f, 120f)
+                val showChart = showName && chartWidthDp >= COMPACT_CHART_MIN_WIDTH_DP
+
                 val history = historyArray
                 val spark = if (showChart && history != null) {
                     sparkline(
                         history,
-                        (chartWidthDp * density).toInt(),
-                        (chartHeightDp * density).toInt(),
+                        px(chartWidthDp),
+                        px(chartHeightDp),
                         1.5f * density,
                         colEnl,
                         colRes
@@ -410,9 +480,63 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                     views.setImageViewBitmap(R.id.widget_chart_image, spark)
                     views.setViewVisibility(R.id.widget_chart_image, View.VISIBLE)
                 } else {
-                    // INVISIBLE (not GONE): keeps the middle area so the checkpoint stays on the right
+                    // 3+ cells: INVISIBLE (not GONE) keeps the middle area so the checkpoint
+                    // stays on the right. 1-2 cells have no chart at all.
+                    views.setViewVisibility(
+                        R.id.widget_chart_image,
+                        if (showName) View.INVISIBLE else View.GONE
+                    )
+                }
+            } else {
+                // Medium and large: name row with the last change, e.g. "(res +1k)"
+                val change = lastChange(historyArray)
+                if (change != null) {
+                    views.setTextViewText(R.id.widget_last_change, change.first)
+                    views.setTextColor(R.id.widget_last_change, if (change.second) colEnl else colRes)
+                    views.setViewVisibility(R.id.widget_last_change, View.VISIBLE)
+                } else {
+                    views.setViewVisibility(R.id.widget_last_change, View.GONE)
+                }
+            }
+
+            if (large) {
+                // Own sparkline with a flexible height: the ImageView takes what is left
+                val chartWidthDp = (widgetWidthDp - LARGE_PADDING_DP).coerceAtLeast(60f)
+                val chartHeightDp = (widgetHeightDp - LARGE_CHROME_DP).coerceIn(40f, 220f)
+                val history = historyArray
+                val spark = if (history != null) {
+                    sparkline(
+                        history,
+                        px(chartWidthDp),
+                        px(chartHeightDp),
+                        2f * density,
+                        colEnl,
+                        colRes,
+                        gridColor = (colMuted and 0x00FFFFFF) or 0x55000000
+                    )
+                } else null
+                if (spark != null) {
+                    views.setImageViewBitmap(R.id.widget_chart_image, spark)
+                    views.setViewVisibility(R.id.widget_chart_image, View.VISIBLE)
+                } else {
                     views.setViewVisibility(R.id.widget_chart_image, View.INVISIBLE)
                 }
+
+                // Share bar: ENL share of the combined score
+                val total = enlValue.toLong() + resValue.toLong()
+                if (enlValue >= 0 && resValue >= 0 && total > 0) {
+                    val enlPct = Math.round(enlValue * 100.0 / total).toInt()
+                    views.setTextViewText(R.id.widget_enl_pct, "ENL $enlPct %")
+                    views.setTextViewText(R.id.widget_res_pct, "RES ${100 - enlPct} %")
+                    views.setProgressBar(R.id.widget_share_bar, 1000, (enlValue * 1000L / total).toInt(), false)
+                } else {
+                    views.setTextViewText(R.id.widget_enl_pct, "-")
+                    views.setTextViewText(R.id.widget_res_pct, "-")
+                    views.setProgressBar(R.id.widget_share_bar, 1000, 500, false)
+                }
+
+                views.setTextViewText(R.id.widget_next_checkpoint, "Nächster Checkpoint: $nextCpTime")
+                views.setTextViewText(R.id.widget_checkpoint_count, "Checkpoint ${recordedCount ?: "-"}/$CHECKPOINT_COUNT")
             }
 
             val intent = Intent(context, WidgetConfigActivity::class.java)
@@ -424,6 +548,8 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_cell_name, pendingIntent)
+            // 1-2 cells wide: the name is hidden, so the lead text opens the cell picker
+            if (nameHidden) views.setOnClickPendingIntent(R.id.widget_diff, pendingIntent)
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }

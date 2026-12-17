@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Medium widget: name + last change / chart / scores / lead + checkpoint
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -12,6 +15,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
@@ -19,15 +23,30 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="Ingress Cell Score"
             android:textColor="@color/cs_cellname"
             android:textSize="14sp"
             android:textStyle="bold" />
 
+        <!-- e.g. "(res +1k)": who made the bigger jump at the last checkpoint -->
+        <TextView
+            android:id="@+id/widget_last_change"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            android:maxLines="1"
+            android:textColor="@color/cs_muted"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/widget_demo_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
             android:background="#33FF9800"
             android:paddingHorizontal="4dp"
             android:text="DEMO"
@@ -36,6 +55,13 @@
             android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>
+
+    <ImageView
+        android:id="@+id/widget_chart_image"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_marginTop="6dp"
+        android:scaleType="fitXY" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -90,13 +116,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
-
-    <ImageView
-        android:id="@+id/widget_chart_image"
-        android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:layout_marginTop="6dp"
-        android:scaleType="fitXY" />
 
     <LinearLayout
         android:layout_width="match_parent"
