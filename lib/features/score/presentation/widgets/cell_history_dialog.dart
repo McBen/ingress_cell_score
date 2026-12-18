@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/format/formatters.dart';
+import '../../../../core/localization/localization_extension.dart';
 import '../../domain/cell_score.dart';
 import '../providers.dart';
 
@@ -10,9 +11,8 @@ Future<void> showCellHistoryDialog(BuildContext context, WidgetRef ref) async {
   final cell = await repository.selectedCell();
   if (cell == null) {
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Keine Cell ausgewählt.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.noCellSelected)));
     }
     return;
   }
@@ -24,11 +24,11 @@ Future<void> showCellHistoryDialog(BuildContext context, WidgetRef ref) async {
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text('Cycle-Historie (${cell.name})'),
+      title: Text(context.l10n.cycleHistoryWithCell(cell.name)),
       content: SizedBox(
         width: double.maxFinite,
         child: cycles.isEmpty
-            ? const Text('Bisher keine historischen Zyklen gespeichert.')
+            ? Text(context.l10n.noHistoricalCycles)
             : ListView.builder(
                 shrinkWrap: true,
                 itemCount: cycles.length > 10 ? 10 : cycles.length,
@@ -45,13 +45,14 @@ Future<void> showCellHistoryDialog(BuildContext context, WidgetRef ref) async {
                           ? formatScore(score!.reported!.resistance)
                           : '-';
                       final leader =
-                          score?.reported?.leader?.label ?? 'Unbekannt';
+                          score?.reported?.leader?.label ??
+                          context.l10n.unknown;
 
                       return ListTile(
-                        title: Text('Cycle ${cycle.id}'),
+                        title: Text(context.l10n.cycle(cycle.id.toString())),
                         subtitle: Text(
                           '${formatDayTime(cycle.startsAt)} – ${formatDayTime(cycle.endsAt)}\n'
-                          'ENL: $enl  |  RES: $res  (Gewinner: $leader)',
+                          'ENL: $enl  |  RES: $res  (${context.l10n.winner(leader)})',
                         ),
                         isThreeLine: true,
                         onTap: () {
@@ -70,7 +71,7 @@ Future<void> showCellHistoryDialog(BuildContext context, WidgetRef ref) async {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Schließen'),
+          child: Text(context.l10n.close),
         ),
       ],
     ),

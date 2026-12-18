@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'dart:typed_data';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/localization/localization_extension.dart';
 import '../../../core/logging/app_log.dart';
 import '../../auth/domain/intel_session.dart';
 import '../../auth/presentation/intel_login_page.dart';
@@ -138,25 +137,24 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       final bytes = await AppLog.readAll();
       if (!mounted) return;
       if (bytes.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Noch kein Log vorhanden.')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.l10n.noLogAvailable)));
         return;
       }
       final date = DateTime.now().toIso8601String().substring(0, 10);
       final saved = await FilePicker.saveFile(
-        dialogTitle: 'Log speichern',
+        dialogTitle: context.l10n.saveLog,
         fileName: 'cellscore_log_$date.txt',
         bytes: Uint8List.fromList(bytes),
       );
       if (saved != null && mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Log gespeichert.')));
+            .showSnackBar(SnackBar(content: Text(context.l10n.logSaved)));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Log konnte nicht gespeichert werden: $e')),
+          SnackBar(content: Text(context.l10n.logSaveError(e.toString()))),
         );
       }
     }
@@ -173,12 +171,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: const Text('Widget-Transparenz'),
+          title: Text(context.l10n.widgetTransparency),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Deckkraft des Hintergrunds: ${value.round()} %'),
+              Text(context.l10n.backgroundOpacity(value)),
               Slider(
                 value: value,
                 min: WidgetSyncService.minOpacity.toDouble(),
@@ -188,9 +186,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 onChanged: (v) => setState(() => value = v),
               ),
               Text(
-                'Weniger Deckkraft = durchsichtiger. Bei sehr niedrigen '
-                'Werten kann der Text auf hellen oder unruhigen '
-                'Hintergrundbildern schlecht lesbar sein.',
+                context.l10n.widgetOpacityExplanation,
                 style: TextStyle(
                   fontSize: 12,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -201,11 +197,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Abbrechen'),
+              child: Text(context.l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Übernehmen'),
+              child: Text(context.l10n.apply),
             ),
           ],
         ),
@@ -220,17 +216,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('CellScore'),
-        content: const Text(
-          'Ingress Cell Analytics\n\n'
-          'Zeigt den Verlauf der Cell-Scores aus Ingress Intel, auch als '
-          'Homescreen-Widget.\n\n'
-          'Inoffizielle App, nicht mit Niantic oder Scopely verbunden.',
-        ),
+        title: Text(context.l10n.appTitle),
+        content: Text(context.l10n.aboutContent),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Schließen'),
+            child: Text(context.l10n.close),
           ),
         ],
       ),
@@ -247,8 +238,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Intel-Anmeldung abgelaufen.'),
-        action: SnackBarAction(label: 'Intel-Login', onPressed: _loginToIntel),
+        content: Text(context.l10n.loginExpired),
+        action: SnackBarAction(
+          label: context.l10n.intelLogin,
+          onPressed: _loginToIntel,
+        ),
       ),
     );
   }
@@ -272,10 +266,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('CellScore'),
+        title: Text(context.l10n.appTitle),
         actions: [
           PopupMenuButton<_MenuAction>(
-            tooltip: 'Menü',
+            tooltip: context.l10n.menu,
             onSelected: (action) {
               switch (action) {
                 case _MenuAction.intelLogin:
@@ -288,20 +282,23 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   _showAbout();
               }
             },
-            itemBuilder: (context) => const [
+            itemBuilder: (context) => [
               PopupMenuItem(
                 value: _MenuAction.intelLogin,
-                child: Text('Intel-Login'),
+                child: Text(context.l10n.intelLogin),
               ),
               PopupMenuItem(
                 value: _MenuAction.widgetOpacity,
-                child: Text('Widget-Transparenz'),
+                child: Text(context.l10n.widgetTransparency),
               ),
               PopupMenuItem(
                 value: _MenuAction.exportLog,
-                child: Text('Log exportieren'),
+                child: Text(context.l10n.exportLog),
               ),
-              PopupMenuItem(value: _MenuAction.about, child: Text('Über')),
+              PopupMenuItem(
+                value: _MenuAction.about,
+                child: Text(context.l10n.about),
+              ),
             ],
           ),
         ],
@@ -311,14 +308,14 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           skipLoadingOnReload: true,
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, stackTrace) => _Message(
-            text: 'Die lokalen Daten konnten nicht geladen werden.',
+            text: context.l10n.localDataLoadError,
             onRetry: () {
               ref.invalidate(scoreRepositoryProvider);
               ref.invalidate(dashboardProvider);
             },
           ),
           data: (data) => data == null
-              ? const _Message(text: 'Noch keine Cell ausgewählt.')
+              ? _Message(text: context.l10n.noCellSelected)
               : _DashboardContent(
                   data: data,
                   hasSession: hasSession,
@@ -370,7 +367,7 @@ class _DashboardContent extends ConsumerWidget {
         _CycleHeader(cycle: score?.cycle ?? Cycle.containing(DateTime.now())),
         const SizedBox(height: 12),
         if (score == null)
-          const Text('Für diese Cell sind noch keine Scores gespeichert.')
+          Text(context.l10n.noScoresYet)
         else ...[
           ScoreSummary(score: score),
           const SizedBox(height: 12),
@@ -402,9 +399,8 @@ Future<bool> runIntelLogin(BuildContext context, WidgetRef ref) async {
   ref.invalidate(hasIntelSessionProvider);
   ref.invalidate(dashboardProvider);
   if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Erfolgreich bei Intel eingeloggt.')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.l10n.loginSuccessful)));
   }
   return true;
 }
@@ -433,7 +429,7 @@ class _LoginRequiredBanner extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Keine Intel-Anmeldedaten',
+                    context.l10n.noIntelCredentials,
                     style: TextStyle(
                       color: AppColors.warningOf(context),
                       fontWeight: FontWeight.bold,
@@ -445,7 +441,7 @@ class _LoginRequiredBanner extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Um Cell-Scores von Ingress Intel abzurufen, ist eine Anmeldung erforderlich.',
+              context.l10n.loginRequiredDescription,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 13,
@@ -455,7 +451,7 @@ class _LoginRequiredBanner extends ConsumerWidget {
             FilledButton.icon(
               onPressed: onLogin,
               icon: const Icon(Icons.login),
-              label: const Text('Bei Intel einloggen'),
+              label: Text(context.l10n.loginAction),
             ),
           ],
         ),
@@ -482,8 +478,8 @@ class _CycleHeader extends ConsumerWidget {
             children: [
               Text(
                 isCurrent
-                    ? 'Aktueller Cycle ${cycle.yearCycleName}'
-                    : 'Cycle ${cycle.yearCycleName} (vergangen)',
+                    ? context.l10n.currentCycle(cycle.yearCycleName)
+                    : context.l10n.pastCycle(cycle.yearCycleName),
                 style: TextStyle(
                   color: isCurrent
                       ? Theme.of(context).colorScheme.onSurfaceVariant
@@ -507,7 +503,7 @@ class _CycleHeader extends ConsumerWidget {
                 .read(selectedCycleIdProvider.notifier)
                 .select(currentCycle.id),
             icon: const Icon(Icons.update),
-            label: const Text('Aktuell'),
+            label: Text(context.l10n.current),
           ),
           const SizedBox(width: 8),
         ],
@@ -515,7 +511,7 @@ class _CycleHeader extends ConsumerWidget {
           onPressed: () => Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => const CellHistoryPage())),
           icon: const Icon(Icons.history),
-          label: const Text('Historie'),
+          label: Text(context.l10n.history),
         ),
       ],
     );
@@ -587,19 +583,21 @@ class _MetadataState extends State<_Metadata> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Checkpoints: ${widget.score.checkpoints.length} von '
-          '${Cycle.checkpointCount}',
+          context.l10n.checkpointsInfo(
+            widget.score.checkpoints.length,
+            Cycle.checkpointCount,
+          ),
           style: style,
         ),
         if (next != null)
           Text(
-            'Nächster Checkpoint (CP ${next.$1}): in ${formatTimeUntil(next.$2)}',
+            context.l10n.nextCheckpointInfo(next.$1, formatTimeUntil(next.$2)),
             style: style,
           )
         else
-          Text('Cycle beendet', style: style),
+          Text(context.l10n.cycleEnded, style: style),
         Text(
-          'Datenstand: ${formatDayTime(widget.score.updatedAt)}',
+          context.l10n.dataTimestamp(formatDayTime(widget.score.updatedAt)),
           style: style,
         ),
       ],
@@ -624,7 +622,7 @@ class _DemoBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'DEMO – synthetische Testdaten, keine Werte aus Ingress Intel.',
+              context.l10n.demoBannerText,
               style: TextStyle(color: AppColors.warningOf(context)),
             ),
           ),
@@ -651,10 +649,7 @@ class _Message extends StatelessWidget {
             Text(text, textAlign: TextAlign.center),
             if (onRetry != null) ...[
               const SizedBox(height: 12),
-              FilledButton(
-                onPressed: onRetry,
-                child: const Text('Erneut versuchen'),
-              ),
+              FilledButton(onPressed: onRetry, child: Text(context.l10n.retry)),
             ],
           ],
         ),

@@ -10,7 +10,7 @@ Whether you're keeping an eye on your local competition or simply interested in 
 
 > This is an unofficial community project. It is not affiliated with, endorsed by, or connected to Niantic or Niantic Spatial.
 
-Take a look
+### Take a look
 
 Get an impression of the app and its home screen widgets:
 

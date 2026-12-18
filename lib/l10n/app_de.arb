@@ -1,0 +1,288 @@
+{
+  "@@locale": "de",
+  "helloWorld": "Hallo Welt!",
+  "appTitle": "Cell Score",
+  "cancel": "Abbrechen",
+  "apply": "Übernehmen",
+  "save": "Speichern",
+  "close": "Schließen",
+  "error": "Fehler: {error}",
+  "@error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "retry": "Erneut versuchen",
+  "intelLogin": "Intel-Login",
+  "sessionCookieHint": "Session übernehmen",
+  "loginSuccessful": "Erfolgreich bei Intel eingeloggt.",
+  "loginExpired": "Intel-Anmeldung abgelaufen.",
+  "loginAction": "Bei Intel einloggen",
+  "noCsrfTokenFound": "Kein csrftoken gefunden. Bitte zuerst bei Intel einloggen.",
+  "versionNotFound": "Konnte Intel-Versionsparameter (v) nicht ermitteln.",
+  "extractionError": "Fehler beim Extrahieren: {error}",
+  "@extractionError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "locationServicesDisabled": "Standortdienste sind deaktiviert.",
+  "locationPermissionDenied": "Standortberechtigung verweigert.",
+  "locationDetermined": "Position ermittelt: {name}",
+  "@locationDetermined": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "locationError": "Fehler bei Standortbestimmung: {error}",
+  "@locationError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "selectCellTitle": "Cell auswählen",
+  "addOrChangeCell": "Cell hinzufügen / wechseln",
+  "enterCellName": "Zellenname eingeben",
+  "noCellsSaved": "Keine Cells gespeichert.",
+  "demo": "Demo",
+  "selectError": "Fehler beim Auswählen: {error}",
+  "@selectError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "cellSelected": "Cell \"{name}\" ausgewählt.",
+  "@cellSelected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "saveError": "Fehler beim Speichern: {error}",
+  "@saveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "processingError": "Fehler beim Verarbeiten: {error}",
+  "@processingError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "pleaseEnterCellName": "Bitte einen Cell-Namen eingeben.",
+  "configureWidgetCell": "Widget Cell konfigurieren",
+  "saveAndApply": "Speichern & Anwenden",
+  "currentPositionTooltip": "Aktuelle Position übernehmen",
+  "cellNameHint": "NR02-GOLF-12",
+  "noLogAvailable": "Noch kein Log vorhanden.",
+  "saveLog": "Log speichern",
+  "logSaved": "Log gespeichert.",
+  "logSaveError": "Log konnte nicht gespeichert werden: {error}",
+  "@logSaveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetTransparency": "Widget-Transparenz",
+  "backgroundOpacity": "Deckkraft des Hintergrunds: {value} %",
+  "@backgroundOpacity": {
+    "placeholders": {
+      "value": {
+        "type": "double"
+      }
+    }
+  },
+  "about": "Über",
+  "menu": "Menü",
+  "exportLog": "Log exportieren",
+  "noScoresYet": "Für diese Cell sind noch keine Scores gespeichert.",
+  "current": "Aktuell",
+  "history": "Historie",
+  "cycleEnded": "Cycle beendet",
+  "cycleHistory": "Cycle-Historie",
+  "cycleHistoryWithCell": "Cycle-Historie ({name})",
+  "@cycleHistoryWithCell": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportData": "Daten exportieren",
+  "importData": "Daten importieren",
+  "saveExport": "Export speichern",
+  "selectExportFile": "Exportdatei auswählen",
+  "importDataTitle": "Daten importieren",
+  "importDataConfirmation": "Beim Importieren werden bestehende Einträge überschrieben. Fortfahren?",
+  "noHistoricalCycles": "Bisher keine historischen Zyklen gespeichert.",
+  "developmentOverCycles": "Entwicklung über Zyklen",
+  "cyclesList": "Zyklen-Liste",
+  "noDataForChart": "Keine Daten für Graph",
+  "noFinalScoresAvailable": "Keine finalen Scores verfügbar",
+  "noCheckpoints": "Keine Checkpoints vorhanden.",
+  "checkpoint": "Checkpoint",
+  "cycle": "Cycle {id}",
+  "@cycle": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "noCellSelected": "Keine Cell ausgewählt.",
+  "locationPermissionDeniedPermanently": "Standortberechtigungen dauerhaft verweigert.",
+  "invalidCellName": "Ungültiger S2 Level 6 Zellenname",
+  "assistantDropdowns": "Assistent (Dropdowns):",
+  "face": "Fläche",
+  "number1": "Nr1",
+  "codeWord": "Codewort",
+  "number2": "Nr2",
+  "calculatedCoordinates": "Berechnete Koordinaten:",
+  "cellForThisWidget": "Cell für dieses Widget",
+  "enterCellNamePrompt": "Cell-Name eingeben oder Standort übernehmen:",
+  "cellNameLabel": "Cell-Name",
+  "cellNameWithExample": "Cell-Name (z.B. NR02-GOLF-12)",
+  "addCell": "Cell hinzufügen",
+  "widgetOpacityExplanation": "Weniger Deckkraft = durchsichtiger. Bei sehr niedrigen Werten kann der Text auf hellen oder unruhigen Hintergrundbildern schlecht lesbar sein.",
+  "aboutContent": "Ingress Cell Analytics\\n\\nZeigt den Verlauf der Cell-Scores aus Ingress Intel, auch als Homescreen-Widget.\\n\\nInoffizielle App, nicht mit Niantic oder Scopely verbunden.",
+  "localDataLoadError": "Die lokalen Daten konnten nicht geladen werden.",
+  "noIntelCredentials": "Keine Intel-Anmeldedaten",
+  "loginRequiredDescription": "Um Cell-Scores von Ingress Intel abzurufen, ist eine Anmeldung erforderlich.",
+  "currentCycle": "Aktueller Cycle {name}",
+  "@currentCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pastCycle": "Cycle {name} (vergangen)",
+  "@pastCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checkpointsInfo": "Checkpoints: {count} von {total}",
+  "@checkpointsInfo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "nextCheckpointInfo": "Nächster Checkpoint (CP {cp}): in {time}",
+  "@nextCheckpointInfo": {
+    "placeholders": {
+      "cp": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dataTimestamp": "Datenstand: {time}",
+  "@dataTimestamp": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "demoBannerText": "DEMO – synthetische Testdaten, keine Werte aus Ingress Intel.",
+  "leader": "Führend: {leader}",
+  "@leader": {
+    "placeholders": {
+      "leader": {
+        "type": "String"
+      }
+    }
+  },
+  "unknown": "Unbekannt",
+  "exportFailed": "Export fehlgeschlagen: {error}",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exported": "Exportiert: {cycles} Cycles, {checkpoints} Checkpoints.",
+  "@exported": {
+    "placeholders": {
+      "cycles": {
+        "type": "int"
+      },
+      "checkpoints": {
+        "type": "int"
+      }
+    }
+  },
+  "importNothingNew": "Die Datei enthält nichts Neues.",
+  "importSummary": "In \"{name}\" zusammenführen:\\n\\n• {newCycles} neue Cycles\\n• {extendedCycles} Cycles ergänzt\\n• {unchangedCycles} unverändert\\n• {addedCheckpoints} neue Checkpoints\\n\\nVorhandene Daten werden nicht gelöscht.",
+  "@importSummary": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "newCycles": {
+        "type": "int"
+      },
+      "extendedCycles": {
+        "type": "int"
+      },
+      "unchangedCycles": {
+        "type": "int"
+      },
+      "addedCheckpoints": {
+        "type": "int"
+      }
+    }
+  },
+  "importComplete": "Import abgeschlossen.",
+  "fileTooLarge": "Die Datei ist zu groß.",
+  "notValidTextFile": "Die Datei ist keine gültige Textdatei.",
+  "importFailed": "Import fehlgeschlagen: {error}",
+  "@importFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "demoImportNotSupported": "In die Demo-Zelle lässt sich nichts importieren.",
+  "noDataStoredForCell": "Für diese Cell sind noch keine Daten gespeichert.",
+  "checkpoints": "Checkpoints",
+  "demoExportNotSupported": "Die Demo-Zelle lässt sich nicht exportieren.",
+  "winner": "Gewinner: {leader}",
+  "@winner": {
+    "placeholders": {
+      "leader": {
+        "type": "String"
+      }
+    }
+  }
+}

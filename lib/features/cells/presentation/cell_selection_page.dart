@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/localization/localization_extension.dart';
 import '../../score/presentation/providers.dart';
 import '../domain/cell.dart';
 import '../domain/cell_coordinate_calculator.dart';
@@ -19,15 +20,15 @@ class CellSelectionPage extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cell hinzufügen / wechseln'),
+        title: Text(context.l10n.addOrChangeCell),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: nameController,
-              decoration: const InputDecoration(
-                labelText: 'Cell-Name (z.B. NR02-GOLF-12)',
-                hintText: 'Zellenname eingeben',
+              decoration: InputDecoration(
+                labelText: context.l10n.cellNameWithExample,
+                hintText: context.l10n.enterCellName,
               ),
               autofocus: true,
             ),
@@ -36,11 +37,11 @@ class CellSelectionPage extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Abbrechen'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Übernehmen'),
+            child: Text(context.l10n.apply),
           ),
         ],
       ),
@@ -72,14 +73,16 @@ class CellSelectionPage extends ConsumerWidget {
         } catch (e) {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Fehler beim Verarbeiten: $e')),
+              SnackBar(
+                content: Text(context.l10n.processingError(e.toString())),
+              ),
             );
           }
         }
       } else {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Bitte einen Cell-Namen eingeben.')),
+            SnackBar(content: Text(context.l10n.pleaseEnterCellName)),
           );
         }
       }
@@ -92,20 +95,20 @@ class CellSelectionPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Cell auswählen'),
+        title: Text(context.l10n.selectCellTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-            tooltip: 'Cell hinzufügen',
+            tooltip: context.l10n.addCell,
             onPressed: () => _showAddCellDialog(context, ref),
           ),
         ],
       ),
       body: cellsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Fehler: $e')),
+        error: (e, _) => Center(child: Text(context.l10n.error(e.toString()))),
         data: (cells) => cells.isEmpty
-            ? const Center(child: Text('Keine Cells gespeichert.'))
+            ? Center(child: Text(context.l10n.noCellsSaved))
             : ListView.builder(
                 itemCount: cells.length,
                 itemBuilder: (context, index) {
@@ -121,10 +124,10 @@ class CellSelectionPage extends ConsumerWidget {
                     ),
                     title: Text(cell.name),
                     subtitle: Text(
-                      'Lat: ${cell.latitude.toStringAsFixed(2)}, Lng: ${cell.longitude.toStringAsFixed(2)}${cell.isDemo ? ' (Demo)' : ''}',
+                      'Lat: ${cell.latitude.toStringAsFixed(2)}, Lng: ${cell.longitude.toStringAsFixed(2)}${cell.isDemo ? ' (${context.l10n.demo})' : ''}',
                     ),
                     trailing: cell.isDemo
-                        ? const Chip(label: Text('Demo'))
+                        ? Chip(label: Text(context.l10n.demo))
                         : null,
                     onTap: () async {
                       try {
@@ -141,7 +144,9 @@ class CellSelectionPage extends ConsumerWidget {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Fehler beim Auswählen: $e'),
+                              content: Text(
+                                context.l10n.selectError(e.toString()),
+                              ),
                             ),
                           );
                         }

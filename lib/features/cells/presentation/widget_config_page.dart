@@ -4,7 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme.dart';
+import '../../../core/localization/localization_extension.dart';
 import '../../score/domain/cell_score.dart';
 import '../../score/domain/cycle.dart';
 import '../../score/presentation/providers.dart';
@@ -107,7 +107,7 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
       if (!serviceEnabled) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Standortdienste sind deaktiviert.')),
+            SnackBar(content: Text(context.l10n.locationServicesDisabled)),
           );
         }
         setState(() => _isLocating = false);
@@ -120,7 +120,7 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
         if (permission == LocationPermission.denied) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Standortberechtigung verweigert.')),
+              SnackBar(content: Text(context.l10n.locationPermissionDenied)),
             );
           }
           setState(() => _isLocating = false);
@@ -144,7 +144,7 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
       setState(() => _isLocating = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Fehler bei Standortbestimmung: $e')),
+          SnackBar(content: Text(context.l10n.locationError(e.toString()))),
         );
       }
     }
@@ -211,8 +211,9 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Fehler: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.error(e.toString()))),
+        );
       }
     }
   }
@@ -229,7 +230,7 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Widget Cell konfigurieren')),
+      appBar: AppBar(title: Text(context.l10n.configureWidgetCell)),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -238,10 +239,10 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Cell-Name eingeben oder Standort übernehmen:',
-                      style: TextStyle(fontSize: 13),
+                      context.l10n.enterCellNamePrompt,
+                      style: const TextStyle(fontSize: 13),
                     ),
                   ),
                   IconButton(
@@ -255,7 +256,7 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
                             Icons.my_location,
                             color: Theme.of(context).colorScheme.primary,
                           ),
-                    tooltip: 'Aktuelle Position übernehmen',
+                    tooltip: context.l10n.currentPositionTooltip,
                     onPressed: _isLocating ? null : _determineCurrentPosition,
                   ),
                 ],
@@ -264,11 +265,9 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
               TextField(
                 controller: _nameController,
                 decoration: InputDecoration(
-                  labelText: 'Cell-Name',
-                  hintText: 'NR02-GOLF-12',
-                  errorText: isValid
-                      ? null
-                      : 'Ungültiger S2 Level 6 Zellenname',
+                  labelText: context.l10n.cellNameLabel,
+                  hintText: context.l10n.cellNameHint,
+                  errorText: isValid ? null : context.l10n.invalidCellName,
                   border: const OutlineInputBorder(),
                 ),
                 textCapitalization: TextCapitalization.characters,
@@ -280,7 +279,7 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Assistent (Dropdowns):',
+                context.l10n.assistantDropdowns,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -297,9 +296,9 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
                       initialValue: _faces.contains(_selectedFace)
                           ? _selectedFace
                           : 'NR',
-                      decoration: const InputDecoration(
-                        labelText: 'Fläche',
-                        contentPadding: EdgeInsets.symmetric(
+                      decoration: InputDecoration(
+                        labelText: context.l10n.face,
+                        contentPadding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 8,
                         ),
@@ -331,9 +330,9 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
                     child: DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: _selectedNum1,
-                      decoration: const InputDecoration(
-                        labelText: 'Nr1',
-                        contentPadding: EdgeInsets.symmetric(
+                      decoration: InputDecoration(
+                        labelText: context.l10n.number1,
+                        contentPadding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 8,
                         ),
@@ -366,9 +365,9 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
                       initialValue: _codeWords.contains(_selectedCode)
                           ? _selectedCode
                           : 'GOLF',
-                      decoration: const InputDecoration(
-                        labelText: 'Codewort',
-                        contentPadding: EdgeInsets.symmetric(
+                      decoration: InputDecoration(
+                        labelText: context.l10n.codeWord,
+                        contentPadding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 8,
                         ),
@@ -401,9 +400,9 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
                     child: DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: _selectedNum2,
-                      decoration: const InputDecoration(
-                        labelText: 'Nr2',
-                        contentPadding: EdgeInsets.symmetric(
+                      decoration: InputDecoration(
+                        labelText: context.l10n.number2,
+                        contentPadding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 8,
                         ),
@@ -446,7 +445,7 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Berechnete Koordinaten:',
+                      context.l10n.calculatedCoordinates,
                       style: TextStyle(
                         fontSize: 11,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -466,7 +465,7 @@ class _WidgetConfigPageState extends ConsumerState<WidgetConfigPage> {
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: isValid ? _saveAndFinish : null,
-                child: const Text('Speichern & Anwenden'),
+                child: Text(context.l10n.saveAndApply),
               ),
             ],
           ),

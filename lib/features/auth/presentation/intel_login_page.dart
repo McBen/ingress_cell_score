@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../../core/localization/localization_extension.dart';
 import '../data/cookie_getter.dart';
 import '../domain/intel_session.dart';
 
@@ -140,11 +141,7 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
         });
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Kein csrftoken gefunden. Bitte zuerst bei Intel einloggen.',
-              ),
-            ),
+            SnackBar(content: Text(context.l10n.noCsrfTokenFound)),
           );
         }
         return;
@@ -155,13 +152,9 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
           _isExtracting = false;
         });
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Konnte Intel-Versionsparameter (v) nicht ermitteln.',
-              ),
-            ),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(context.l10n.versionNotFound)));
         }
         return;
       }
@@ -181,9 +174,9 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
       });
       developer.log('Error extracting session: $e', name: 'IntelLogin');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Fehler beim Extrahieren: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.extractionError(e.toString()))),
+        );
       }
     }
   }
@@ -192,11 +185,11 @@ class _IntelLoginPageState extends ConsumerState<IntelLoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Intel Login'),
+        title: Text(context.l10n.intelLogin),
         actions: [
           IconButton(
             icon: const Icon(Icons.check),
-            tooltip: 'Session übernehmen',
+            tooltip: context.l10n.sessionCookieHint,
             onPressed: _extractSessionAndFinish,
           ),
         ],

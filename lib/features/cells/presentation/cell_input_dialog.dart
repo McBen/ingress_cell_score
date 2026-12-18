@@ -5,7 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme.dart';
+import '../../../core/localization/localization_extension.dart';
 import '../../score/presentation/providers.dart';
 import '../../widget_sync/domain/widget_sync_service.dart';
 import '../domain/cell.dart';
@@ -169,8 +169,8 @@ Future<void> showCellInputDialog(
             if (!serviceEnabled) {
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Standortdienste sind deaktiviert.'),
+                  SnackBar(
+                    content: Text(context.l10n.locationServicesDisabled),
                   ),
                 );
               }
@@ -184,8 +184,8 @@ Future<void> showCellInputDialog(
               if (permission == LocationPermission.denied) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Standortberechtigung verweigert.'),
+                    SnackBar(
+                      content: Text(context.l10n.locationPermissionDenied),
                     ),
                   );
                 }
@@ -197,9 +197,9 @@ Future<void> showCellInputDialog(
             if (permission == LocationPermission.deniedForever) {
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     content: Text(
-                      'Standortberechtigungen dauerhaft verweigert.',
+                      context.l10n.locationPermissionDeniedPermanently,
                     ),
                   ),
                 );
@@ -223,14 +223,20 @@ Future<void> showCellInputDialog(
 
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Position ermittelt: $calculatedName')),
+                SnackBar(
+                  content: Text(
+                    context.l10n.locationDetermined(calculatedName),
+                  ),
+                ),
               );
             }
           } catch (e) {
             setState(() => isLocating = false);
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Fehler bei Standortbestimmung: $e')),
+                SnackBar(
+                  content: Text(context.l10n.locationError(e.toString())),
+                ),
               );
             }
           }
@@ -239,8 +245,8 @@ Future<void> showCellInputDialog(
         return AlertDialog(
           title: Text(
             appWidgetId == null
-                ? 'Ingress Cell auswählen'
-                : 'Cell für dieses Widget',
+                ? context.l10n.selectCellTitle
+                : context.l10n.cellForThisWidget,
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -250,10 +256,10 @@ Future<void> showCellInputDialog(
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Cell-Name eingeben oder Standort übernehmen:',
-                        style: TextStyle(fontSize: 13),
+                        context.l10n.enterCellNamePrompt,
+                        style: const TextStyle(fontSize: 13),
                       ),
                     ),
                     IconButton(
@@ -267,7 +273,7 @@ Future<void> showCellInputDialog(
                               Icons.my_location,
                               color: Theme.of(context).colorScheme.primary,
                             ),
-                      tooltip: 'Aktuelle Position übernehmen',
+                      tooltip: context.l10n.currentPositionTooltip,
                       onPressed: isLocating ? null : determineCurrentPosition,
                     ),
                   ],
@@ -276,11 +282,9 @@ Future<void> showCellInputDialog(
                 TextField(
                   controller: nameController,
                   decoration: InputDecoration(
-                    labelText: 'Cell-Name',
-                    hintText: 'NR02-GOLF-12',
-                    errorText: isValid
-                        ? null
-                        : 'Ungültiger S2 Level 6 Zellenname',
+                    labelText: context.l10n.cellNameLabel,
+                    hintText: context.l10n.cellNameHint,
+                    errorText: isValid ? null : context.l10n.invalidCellName,
                     border: const OutlineInputBorder(),
                   ),
                   textCapitalization: TextCapitalization.characters,
@@ -292,7 +296,7 @@ Future<void> showCellInputDialog(
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Assistent (Dropdowns):',
+                  context.l10n.assistantDropdowns,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -309,9 +313,9 @@ Future<void> showCellInputDialog(
                         initialValue: _faces.contains(selectedFace)
                             ? selectedFace
                             : 'NR',
-                        decoration: const InputDecoration(
-                          labelText: 'Fläche',
-                          contentPadding: EdgeInsets.symmetric(
+                        decoration: InputDecoration(
+                          labelText: context.l10n.face,
+                          contentPadding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 8,
                           ),
@@ -343,9 +347,9 @@ Future<void> showCellInputDialog(
                       child: DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue: selectedNum1,
-                        decoration: const InputDecoration(
-                          labelText: 'Nr1',
-                          contentPadding: EdgeInsets.symmetric(
+                        decoration: InputDecoration(
+                          labelText: context.l10n.number1,
+                          contentPadding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 8,
                           ),
@@ -378,9 +382,9 @@ Future<void> showCellInputDialog(
                         initialValue: _codeWords.contains(selectedCode)
                             ? selectedCode
                             : 'GOLF',
-                        decoration: const InputDecoration(
-                          labelText: 'Codewort',
-                          contentPadding: EdgeInsets.symmetric(
+                        decoration: InputDecoration(
+                          labelText: context.l10n.codeWord,
+                          contentPadding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 8,
                           ),
@@ -413,9 +417,9 @@ Future<void> showCellInputDialog(
                       child: DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue: selectedNum2,
-                        decoration: const InputDecoration(
-                          labelText: 'Nr2',
-                          contentPadding: EdgeInsets.symmetric(
+                        decoration: InputDecoration(
+                          labelText: context.l10n.number2,
+                          contentPadding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 8,
                           ),
@@ -458,7 +462,7 @@ Future<void> showCellInputDialog(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Berechnete Koordinaten:',
+                        context.l10n.calculatedCoordinates,
                         style: TextStyle(
                           fontSize: 11,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -481,11 +485,11 @@ Future<void> showCellInputDialog(
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Abbrechen'),
+              child: Text(context.l10n.cancel),
             ),
             FilledButton(
               onPressed: isValid ? () => Navigator.of(context).pop(true) : null,
-              child: const Text('Auswählen'),
+              child: Text(context.l10n.apply),
             ),
           ],
         );
@@ -522,15 +526,15 @@ Future<void> showCellInputDialog(
           await ref.read(dashboardProvider.future);
         }
         if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Cell "$name" ausgewählt.')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.l10n.cellSelected(name))),
+          );
         }
       } catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Fehler beim Speichern: $e')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.l10n.saveError(e.toString()))),
+          );
         }
       }
     }

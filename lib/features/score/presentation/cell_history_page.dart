@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/localization/localization_extension.dart';
 import '../../widget_sync/domain/widget_sync_service.dart';
 import '../domain/cell_archive.dart';
 import '../domain/cell_score.dart';
@@ -51,35 +52,32 @@ class _CellHistoryPageState extends ConsumerState<CellHistoryPage> {
       final repository = await ref.read(scoreRepositoryProvider.future);
       final cell = await repository.selectedCell();
       if (cell == null) {
-        _showMessage('Keine Cell ausgewählt.');
+        _showMessage(context.l10n.noCellSelected);
         return;
       }
       if (cell.isDemo) {
-        _showMessage('Die Demo-Zelle lässt sich nicht exportieren.');
+        _showMessage(context.l10n.demoExportNotSupported);
         return;
       }
 
       final result = await CellArchive(repository).export(cell);
       if (result.cycles == 0) {
-        _showMessage('Für diese Cell sind noch keine Daten gespeichert.');
+        _showMessage(context.l10n.noDataStoredForCell);
         return;
       }
 
       final safeName = cell.name.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
       final date = DateTime.now().toIso8601String().substring(0, 10);
       final saved = await FilePicker.saveFile(
-        dialogTitle: 'Export speichern',
+        dialogTitle: context.l10n.saveExport,
         fileName: 'cellscore_${safeName}_$date.json',
         bytes: Uint8List.fromList(utf8.encode(result.json)),
       );
       if (saved != null) {
-        _showMessage(
-          'Exportiert: ${result.cycles} Cycles, '
-          '${result.checkpoints} Checkpoints.',
-        );
+        _showMessage(context.l10n.exported(result.cycles, result.checkpoints));
       }
     } catch (e) {
-      _showMessage('Export fehlgeschlagen: $e');
+      _showMessage(context.l10n.exportFailed(e.toString()));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -93,16 +91,16 @@ class _CellHistoryPageState extends ConsumerState<CellHistoryPage> {
       final repository = await ref.read(scoreRepositoryProvider.future);
       final cell = await repository.selectedCell();
       if (cell == null) {
-        _showMessage('Keine Cell ausgewählt.');
+        _showMessage(context.l10n.noCellSelected);
         return;
       }
       if (cell.isDemo) {
-        _showMessage('In die Demo-Zelle lässt sich nichts importieren.');
+        _showMessage(context.l10n.demoImportNotSupported);
         return;
       }
 
       final files = await FilePicker.pickFiles(
-        dialogTitle: 'Exportdatei auswählen',
+        dialogTitle: context.l10n.selectExportFile,
         type: FileType.custom,
         allowedExtensions: const ['json'],
       );
@@ -110,7 +108,7 @@ class _CellHistoryPageState extends ConsumerState<CellHistoryPage> {
 
       final bytes = await files.first.readAsBytes();
       if (bytes.length > _maxImportBytes) {
-        _showMessage('Die Datei ist zu groß.');
+        _showMessage(context.l10n.fileTooLarge);
         return;
       }
       var text = utf8.decode(bytes);
@@ -119,7 +117,7 @@ class _CellHistoryPageState extends ConsumerState<CellHistoryPage> {
       final archive = CellArchive(repository);
       final plan = await archive.planImport(cell, text);
       if (!plan.hasChanges) {
-        _showMessage('Die Datei enthält nichts Neues.');
+        _showMessage(context.l10n.importNothingNew);
         return;
       }
       if (!mounted) return;
@@ -127,23 +125,24 @@ class _CellHistoryPageState extends ConsumerState<CellHistoryPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Daten importieren'),
+          title: Text(context.l10n.importDataTitle),
           content: Text(
-            'In "${cell.name}" zusammenführen:\n\n'
-            '• ${plan.newCycles} neue Cycles\n'
-            '• ${plan.extendedCycles} Cycles ergänzt\n'
-            '• ${plan.unchangedCycles} unverändert\n'
-            '• ${plan.addedCheckpoints} neue Checkpoints\n\n'
-            'Vorhandene Daten werden nicht gelöscht.',
+            context.l10n.importSummary(
+              cell.name,
+              plan.newCycles,
+              plan.extendedCycles,
+              plan.unchangedCycles,
+              plan.addedCheckpoints,
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Abbrechen'),
+              child: Text(context.l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Importieren'),
+              child: Text(context.l10n.importData),
             ),
           ],
         ),
@@ -154,13 +153,13 @@ class _CellHistoryPageState extends ConsumerState<CellHistoryPage> {
       await WidgetSyncService.sync(repository);
       ref.invalidate(dashboardProvider);
       await _loadHistory();
-      _showMessage('Import abgeschlossen.');
+      _showMessage(context.l10n.importComplete);
     } on ArchiveFormatException catch (e) {
       _showMessage(e.message);
     } on FormatException {
-      _showMessage('Die Datei ist keine gültige Textdatei.');
+      _showMessage(context.l10n.notValidTextFile);
     } catch (e) {
-      _showMessage('Import fehlgeschlagen: $e');
+      _showMessage(context.l10n.importFailed(e.toString()));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -193,15 +192,15 @@ class _CellHistoryPageState extends ConsumerState<CellHistoryPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Cycle-Historie'),
+        title: Text(context.l10n.cycleHistory),
         actions: [
           IconButton(
-            tooltip: 'Daten exportieren',
+            tooltip: context.l10n.exportData,
             icon: const Icon(Icons.file_download_outlined),
             onPressed: _busy ? null : _export,
           ),
           IconButton(
-            tooltip: 'Daten importieren',
+            tooltip: context.l10n.importData,
             icon: const Icon(Icons.file_upload_outlined),
             onPressed: _busy ? null : _import,
           ),
@@ -210,13 +209,14 @@ class _CellHistoryPageState extends ConsumerState<CellHistoryPage> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _cycles.isEmpty
-          ? const Center(
-              child: Text('Bisher keine historischen Zyklen gespeichert.'),
-            )
+          ? Center(child: Text(context.l10n.noHistoricalCycles))
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text('Entwicklung über Zyklen', style: text.titleMedium),
+                Text(
+                  context.l10n.developmentOverCycles,
+                  style: text.titleMedium,
+                ),
                 const SizedBox(height: 12),
                 Card(
                   child: Padding(
@@ -228,7 +228,7 @@ class _CellHistoryPageState extends ConsumerState<CellHistoryPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                Text('Zyklen-Liste', style: text.titleMedium),
+                Text(context.l10n.cyclesList, style: text.titleMedium),
                 const SizedBox(height: 8),
                 for (final cycle in _cycles) ...[
                   _CycleHistoryCard(
@@ -262,7 +262,7 @@ class _HistoryChart extends StatelessWidget {
     final gridColor = Theme.of(context).colorScheme.outline;
     final chronologicalCycles = cycles.reversed.toList();
     if (chronologicalCycles.isEmpty) {
-      return const Center(child: Text('Keine Daten für Graph'));
+      return Center(child: Text(context.l10n.noDataForChart));
     }
 
     final enlSpots = <FlSpot>[];
@@ -286,7 +286,7 @@ class _HistoryChart extends StatelessWidget {
     }
 
     if (enlSpots.isEmpty && resSpots.isEmpty) {
-      return const Center(child: Text('Keine finalen Scores verfügbar'));
+      return Center(child: Text(context.l10n.noFinalScoresAvailable));
     }
 
     return LineChart(
@@ -373,7 +373,7 @@ class _CycleHistoryCard extends StatelessWidget {
     final reported = score?.reported;
     final enl = reported != null ? formatScore(reported.enlightened) : '-';
     final res = reported != null ? formatScore(reported.resistance) : '-';
-    final leader = reported?.leader?.label ?? 'Unbekannt';
+    final leader = reported?.leader?.label ?? context.l10n.unknown;
     final leaderColor = reported?.leader == Faction.enlightened
         ? AppColors.faction(context, Faction.enlightened)
         : reported?.leader == Faction.resistance
@@ -393,7 +393,7 @@ class _CycleHistoryCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Cycle ${cycle.yearCycleName}',
+                    context.l10n.cycle(cycle.yearCycleName),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
@@ -409,7 +409,7 @@ class _CycleHistoryCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      'Führend: $leader',
+                      context.l10n.leader(leader),
                       style: TextStyle(
                         color: leaderColor,
                         fontSize: 12,
@@ -473,7 +473,7 @@ class _CycleHistoryCard extends StatelessWidget {
                   Column(
                     children: [
                       Text(
-                        'Checkpoints',
+                        context.l10n.checkpoints,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 11,
