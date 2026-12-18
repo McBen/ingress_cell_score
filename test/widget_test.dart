@@ -39,6 +39,10 @@ void main() {
 
     expect(find.textContaining('synthetische Testdaten'), findsOneWidget);
     expect(find.text('DEMO-CELL'), findsOneWidget);
+
+    // Die Liste baut ihre Einträge lazy. Mit Banner, Cycle-Kopfzeile und der
+    // breiten Test-Schrift liegt der Graph unterhalb des sichtbaren Bereichs.
+    await tester.scrollUntilVisible(find.byType(LineChart), 200);
     expect(find.byType(LineChart), findsOneWidget);
     for (var line = 0; line < 2; line++) {
       expect(spots(tester, line), hasLength(35));
