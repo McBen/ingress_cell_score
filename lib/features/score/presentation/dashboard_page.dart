@@ -162,6 +162,60 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     }
   }
 
+  /// Deckkraft des Widget-Hintergrunds (alle Widgets). Je nach Hintergrundbild
+  /// ist ein halbtransparenter Hintergrund besser lesbar als ein ganz
+  /// transparenter, deshalb nicht unter [WidgetSyncService.minOpacity].
+  Future<void> _showWidgetOpacity() async {
+    var value = (await WidgetSyncService.loadOpacity()).toDouble();
+    if (!mounted) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Widget-Transparenz'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Deckkraft des Hintergrunds: ${value.round()} %'),
+              Slider(
+                value: value,
+                min: WidgetSyncService.minOpacity.toDouble(),
+                max: 100,
+                divisions: (100 - WidgetSyncService.minOpacity) ~/ 5,
+                label: '${value.round()} %',
+                onChanged: (v) => setState(() => value = v),
+              ),
+              Text(
+                'Weniger Deckkraft = durchsichtiger. Bei sehr niedrigen '
+                'Werten kann der Text auf hellen oder unruhigen '
+                'Hintergrundbildern schlecht lesbar sein.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Abbrechen'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Übernehmen'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true) {
+      await WidgetSyncService.saveOpacity(value.round());
+    }
+  }
+
   void _showAbout() {
     showDialog<void>(
       context: context,
@@ -226,6 +280,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               switch (action) {
                 case _MenuAction.intelLogin:
                   _loginToIntel();
+                case _MenuAction.widgetOpacity:
+                  _showWidgetOpacity();
                 case _MenuAction.exportLog:
                   _exportLog();
                 case _MenuAction.about:
@@ -236,6 +292,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               PopupMenuItem(
                 value: _MenuAction.intelLogin,
                 child: Text('Intel-Login'),
+              ),
+              PopupMenuItem(
+                value: _MenuAction.widgetOpacity,
+                child: Text('Widget-Transparenz'),
               ),
               PopupMenuItem(
                 value: _MenuAction.exportLog,
@@ -328,7 +388,7 @@ class _DashboardContent extends ConsumerWidget {
   }
 }
 
-enum _MenuAction { intelLogin, exportLog, about }
+enum _MenuAction { intelLogin, widgetOpacity, exportLog, about }
 
 /// Opens the Intel login and stores the new session. Returns `true` if the
 /// user logged in.

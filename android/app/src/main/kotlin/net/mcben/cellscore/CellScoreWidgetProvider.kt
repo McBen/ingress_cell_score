@@ -404,6 +404,9 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             }
 
             val views = RemoteViews(context.packageName, layoutId)
+            // Background opacity (app setting "Widget-Transparenz"), applies to both layouts
+            val opacityPct = prefs.getString("widget_opacity", null)?.toIntOrNull()?.coerceIn(20, 100) ?: 85
+            views.setInt(R.id.widget_bg, "setImageAlpha", opacityPct * 255 / 100)
             views.setTextViewText(R.id.widget_cell_name, cellName)
             views.setTextViewText(R.id.widget_enl_score, enlScore)
             views.setTextViewText(R.id.widget_res_score, resScore)
@@ -437,9 +440,9 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
 
                 // 1 cell: every dp counts, use almost the whole width
                 if (oneCell) {
-                    views.setViewPadding(R.id.widget_root, px(2f), px(2f), px(2f), px(2f))
+                    views.setViewPadding(R.id.widget_content, px(2f), px(2f), px(2f), px(2f))
                 } else {
-                    views.setViewPadding(R.id.widget_root, px(14f), px(9f), px(14f), px(9f))
+                    views.setViewPadding(R.id.widget_content, px(14f), px(9f), px(14f), px(9f))
                 }
 
                 views.setViewVisibility(R.id.widget_name_row, if (showName) View.VISIBLE else View.GONE)

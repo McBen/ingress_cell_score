@@ -14,6 +14,31 @@ class WidgetSyncService {
 
   static const appVisibleKey = 'app_visible_until';
 
+  /// Background opacity of all widgets in percent (String, read by the provider).
+  static const opacityKey = 'widget_opacity';
+  static const defaultOpacity = 85;
+  static const minOpacity = 20;
+
+  static Future<int> loadOpacity() async {
+    try {
+      final raw = await HomeWidget.getWidgetData<String>(opacityKey);
+      final value = int.tryParse(raw ?? '');
+      if (value != null) return value.clamp(minOpacity, 100);
+    } catch (_) {}
+    return defaultOpacity;
+  }
+
+  /// Stores the opacity and redraws all widgets.
+  static Future<void> saveOpacity(int percent) async {
+    try {
+      await HomeWidget.saveWidgetData<String>(
+        opacityKey,
+        '${percent.clamp(minOpacity, 100)}',
+      );
+      await HomeWidget.updateWidget(androidName: 'CellScoreWidgetProvider');
+    } catch (_) {}
+  }
+
   /// Heartbeat for the native side: while the app is in the foreground it
   /// fetches by itself, so the background refresh must not send a second
   /// request. The value expires on its own if the app is killed.

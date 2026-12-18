@@ -3,218 +3,231 @@
   Medium widget (grows with the widget; the chart takes the free height):
   name + checkpoint number / share bar / chart / scores with change / next checkpoint + cycle end
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cs_widget_bg"
     android:clickable="true"
-    android:focusable="true"
-    android:orientation="vertical"
-    android:padding="10dp">
+    android:focusable="true">
+
+    <!-- Background in its own layer: its opacity is set via setImageAlpha -->
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_medium_background" />
 
     <LinearLayout
+        android:id="@+id/widget_content"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="10dp">
 
-        <TextView
-            android:id="@+id/widget_cell_name"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_cell_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Ingress Cell Score"
+                android:textColor="@color/cs_cellname"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_demo_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="6dp"
+                android:background="#33FF9800"
+                android:paddingHorizontal="4dp"
+                android:text="DEMO"
+                android:textColor="@color/cs_warning"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/widget_checkpoint_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:maxLines="1"
+                android:text="Checkpoint -/35"
+                android:textColor="@color/cs_muted"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Share of the current score: ENL (left) against RES (right) -->
+        <LinearLayout
+            android:id="@+id/widget_pct_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_enl_pct"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="-"
+                android:textColor="@color/cs_enlightened"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_res_pct"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:text="-"
+                android:textColor="@color/cs_resistance"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/widget_share_bar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:layout_marginTop="3dp"
+            android:indeterminate="false"
+            android:max="1000"
+            android:maxHeight="8dp"
+            android:minHeight="8dp"
+            android:progress="500"
+            android:progressDrawable="@drawable/widget_share_bar" />
+
+        <!-- Takes all the height the other rows leave free -->
+        <ImageView
+            android:id="@+id/widget_chart_image"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="6dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="Ingress Cell Score"
-            android:textColor="@color/cs_cellname"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:scaleType="fitXY" />
 
-        <TextView
-            android:id="@+id/widget_demo_badge"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="6dp"
-            android:background="#33FF9800"
-            android:paddingHorizontal="4dp"
-            android:text="DEMO"
-            android:textColor="@color/cs_warning"
-            android:textSize="10sp"
-            android:textStyle="bold"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="ENL"
+                    android:textColor="@color/cs_enlightened"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/widget_enl_score"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="-"
+                    android:textColor="@color/cs_text"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_enl_delta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:textColor="@color/cs_muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="RES"
+                    android:textColor="@color/cs_resistance"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/widget_res_score"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="-"
+                    android:textColor="@color/cs_text"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_res_delta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:textColor="@color/cs_muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_next_checkpoint"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Nächster CP: -"
+                android:textColor="@color/cs_muted"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/widget_cycle_end"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:gravity="end"
+                android:maxLines="1"
+                android:textColor="@color/cs_muted"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Set by the provider in every layout; not shown here. -->
+        <TextView
+            android:id="@+id/widget_diff"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
             android:visibility="gone" />
 
         <TextView
-            android:id="@+id/widget_checkpoint_count"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="8dp"
-            android:maxLines="1"
-            android:text="Checkpoint -/35"
-            android:textColor="@color/cs_muted"
-            android:textSize="11sp" />
+            android:id="@+id/widget_checkpoints_info"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
     </LinearLayout>
-
-    <!-- Share of the current score: ENL (left) against RES (right) -->
-    <LinearLayout
-        android:id="@+id/widget_pct_row"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/widget_enl_pct"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="-"
-            android:textColor="@color/cs_enlightened"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/widget_res_pct"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="end"
-            android:text="-"
-            android:textColor="@color/cs_resistance"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <ProgressBar
-        android:id="@+id/widget_share_bar"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="8dp"
-        android:layout_marginTop="3dp"
-        android:indeterminate="false"
-        android:max="1000"
-        android:maxHeight="8dp"
-        android:minHeight="8dp"
-        android:progress="500"
-        android:progressDrawable="@drawable/widget_share_bar" />
-
-    <!-- Takes all the height the other rows leave free -->
-    <ImageView
-        android:id="@+id/widget_chart_image"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="6dp"
-        android:layout_weight="1"
-        android:scaleType="fitXY" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="ENL"
-                android:textColor="@color/cs_enlightened"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/widget_enl_score"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="-"
-                android:textColor="@color/cs_text"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_enl_delta"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:textColor="@color/cs_muted"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="end"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="RES"
-                android:textColor="@color/cs_resistance"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/widget_res_score"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="-"
-                android:textColor="@color/cs_text"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_res_delta"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:textColor="@color/cs_muted"
-                android:textSize="11sp" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/widget_next_checkpoint"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="Nächster CP: -"
-            android:textColor="@color/cs_muted"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/widget_cycle_end"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="8dp"
-            android:gravity="end"
-            android:maxLines="1"
-            android:textColor="@color/cs_muted"
-            android:textSize="11sp" />
-    </LinearLayout>
-
-    <!-- Set by the provider in every layout; not shown here. -->
-    <TextView
-        android:id="@+id/widget_diff"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/widget_checkpoints_info"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:visibility="gone" />
-</LinearLayout>
+</FrameLayout>
