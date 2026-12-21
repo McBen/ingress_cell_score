@@ -303,19 +303,25 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
 
             val labelTie = prefs.getString("label_tie", null)
                 ?: flutterPrefs.getString("flutter.label_tie", null)
-                ?: context.getString(R.string.widget_tie)
+                ?: "Tie"
             val labelDiff = prefs.getString("label_diff", null)
                 ?: flutterPrefs.getString("flutter.label_diff", null)
-                ?: context.getString(R.string.widget_diff_label)
+                ?: "Difference: -"
             val labelNextCp = prefs.getString("label_next_cp", null)
                 ?: flutterPrefs.getString("flutter.label_next_cp", null)
-                ?: "Nächster CP:"
+                ?: "Next CP:"
             val labelCycleEnd = prefs.getString("label_cycle_end", null)
                 ?: flutterPrefs.getString("flutter.label_cycle_end", null)
-                ?: "Cycle-Ende:"
+                ?: "Cycle-End:"
             val labelCheckpoint = prefs.getString("label_checkpoint", null)
                 ?: flutterPrefs.getString("flutter.label_checkpoint", null)
                 ?: "Checkpoint"
+            val labelOutdated = prefs.getString("label_outdated", null)
+                ?: flutterPrefs.getString("flutter.label_outdated", null)
+                ?: " (old)"
+            val cpFormat = prefs.getString("label_cp_format", null)
+                ?: flutterPrefs.getString("flutter.label_cp_format", null)
+                ?: "CP %d at %s (%s/35)"
 
             var specificCellId = prefs.getString("widget_cell_id_$appWidgetId", null)
             val storedGlobalCellId = flutterPrefs.getString("flutter.selected_cell_name", null)
@@ -402,7 +408,7 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             val cycleEndText = SimpleDateFormat("dd.MM. HH:mm", Locale.getDefault())
                 .format(Date(currentCycleStartMs + CYCLE_MS))
             var compactCheckpoint = "CP $nextCp\n$nextCpTime"
-            checkpointsInfo = context.getString(R.string.widget_cp_at_time_dash, nextCp, nextCpTime)
+            checkpointsInfo = String.format(Locale.getDefault(), cpFormat, nextCp, nextCpTime, "-")
 
             if (snapshotJson != null) {
                 try {
@@ -448,15 +454,15 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                     val outdated = snapshotCycleId != -1L && snapshotCycleId < currentCycleId
 
                     if (outdated) {
-                        diffStr += " (alt)"
-                        leadText += " (alt)"
+                        diffStr += labelOutdated
+                        leadText += labelOutdated
                         leadColor = colMuted
                         leadStale = true
                     } else {
                         historyArray = history
                         val historyCount = history?.length()
                         recordedCount = historyCount
-                        checkpointsInfo = context.getString(R.string.widget_cp_at_time, nextCp, nextCpTime, historyCount?.toString() ?: "-")
+                        checkpointsInfo = String.format(Locale.getDefault(), cpFormat, nextCp, nextCpTime, historyCount?.toString() ?: "-")
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error parsing snapshotJson", e)

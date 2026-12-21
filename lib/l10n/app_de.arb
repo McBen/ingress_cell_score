@@ -304,5 +304,7 @@
     "widgetNextCp": "Nächster CP:",
     "widgetCycleEnd": "Cycle-Ende:",
     "widgetCheckpointLabel": "Checkpoint",
-    "widgetDiffDefault": "Differenz: -"
+    "widgetDiffDefault": "Differenz: -",
+    "widgetOutdatedLabel": " (alt)",
+    "widgetCpFormat": "CP %d um %s (%s/35)"
 }

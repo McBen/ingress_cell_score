@@ -58,6 +58,14 @@ class WidgetSyncService {
         'label_diff',
         l10n.widgetDiffDefault,
       );
+      await HomeWidget.saveWidgetData<String>(
+        'label_outdated',
+        l10n.widgetOutdatedLabel,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'label_cp_format',
+        l10n.widgetCpFormat,
+      );
     } catch (_) {}
   }
 
