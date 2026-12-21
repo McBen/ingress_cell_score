@@ -162,7 +162,7 @@
   "cellNameWithExample": "Cell-Name (z.B. NR02-GOLF-12)",
   "addCell": "Cell hinzufügen",
   "widgetOpacityExplanation": "Weniger Deckkraft = durchsichtiger. Bei sehr niedrigen Werten kann der Text auf hellen oder unruhigen Hintergrundbildern schlecht lesbar sein.",
-  "aboutContent": "Ingress Cell Analytics\\n\\nZeigt den Verlauf der Cell-Scores aus Ingress Intel, auch als Homescreen-Widget.\\n\\nInoffizielle App, nicht mit Niantic oder Scopely verbunden.",
+  "aboutContent": "Ingress Cell Analytics\n\nZeigt den Verlauf der Cell-Scores aus Ingress Intel, auch als Homescreen-Widget.\n\nInoffizielle App, nicht mit Niantic oder Scopely verbunden.",
   "localDataLoadError": "Die lokalen Daten konnten nicht geladen werden.",
   "noIntelCredentials": "Keine Intel-Anmeldedaten",
   "loginRequiredDescription": "Um Cell-Scores von Ingress Intel abzurufen, ist eine Anmeldung erforderlich.",
@@ -242,7 +242,7 @@
     }
   },
   "importNothingNew": "Die Datei enthält nichts Neues.",
-  "importSummary": "In \"{name}\" zusammenführen:\\n\\n• {newCycles} neue Cycles\\n• {extendedCycles} Cycles ergänzt\\n• {unchangedCycles} unverändert\\n• {addedCheckpoints} neue Checkpoints\\n\\nVorhandene Daten werden nicht gelöscht.",
+  "importSummary": "In \"{name}\" zusammenführen:\n\n• {newCycles} neue Cycles\n• {extendedCycles} Cycles ergänzt\n• {unchangedCycles} unverändert\n• {addedCheckpoints} neue Checkpoints\n\nVorhandene Daten werden nicht gelöscht.",
   "@importSummary": {
     "placeholders": {
       "name": {
