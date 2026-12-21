@@ -14,6 +14,7 @@ import android.provider.Settings
 import android.util.Log
 import es.antonborri.home_widget.HomeWidgetBackgroundIntent
 import kotlin.math.min
+import kotlin.random.Random
 
 /**
  * Keeps the widgets' scores fresh while the app is not running.
@@ -40,6 +41,9 @@ object WidgetRefresh {
 
     private const val CHECKPOINT_MS = 5L * 3600L * 1000L
     private const val GRACE_MS = 15_000L // let the server publish the new checkpoint
+    // Random extra delay so that not all users ask the server at the same second
+    private const val JITTER_MS = 180_000L
+    private const val RETRY_JITTER_MS = 30_000L
     private const val RECHECK_MS = 60_000L // screen off / locked
     /** Written by Dart while the app is in the foreground (heartbeat, String millis). */
     private const val KEY_APP_VISIBLE_UNTIL = "app_visible_until"
@@ -120,7 +124,7 @@ object WidgetRefresh {
         scheduleAt(context, if (isDue(context, now)) now + 5_000L else nextBoundary(now))
     }
 
-    private fun nextBoundary(nowMs: Long) = (nowMs / CHECKPOINT_MS + 1) * CHECKPOINT_MS + GRACE_MS
+    private fun nextBoundary(nowMs: Long) = (nowMs / CHECKPOINT_MS + 1) * CHECKPOINT_MS + GRACE_MS + Random.nextLong(JITTER_MS)
 
     fun onTick(context: Context) {
         val now = System.currentTimeMillis()
@@ -155,7 +159,8 @@ object WidgetRefresh {
         }
 
         val retry = p.getInt(KEY_RETRY, 0)
-        val delay = min(BASE_RETRY_MS shl min(retry, MAX_BACKOFF_STEPS), MAX_RETRY_MS)
+        val delay = min(BASE_RETRY_MS shl min(retry, MAX_BACKOFF_STEPS), MAX_RETRY_MS) +
+                Random.nextLong(RETRY_JITTER_MS)
         p.edit().putInt(KEY_RETRY, retry + 1).apply()
         // Look again after the back-off: if the fetch worked, the checkpoint is
         // marked as refreshed by then and the next tick just moves to the boundary.

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:developer' as developer;
+import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
@@ -44,6 +45,12 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
 
   /// Small delay after the boundary so the server has the new checkpoint.
   static const checkpointGrace = Duration(seconds: 15);
+
+  /// Random extra delay (0 up to this value) after each checkpoint, so that
+  /// not all users send their request at the same second.
+  static const checkpointJitter = Duration(seconds: 180);
+  static const retryJitter = Duration(seconds: 30);
+  static final _random = Random();
 
   Timer? _checkpointTimer;
   Timer? _retryTimer;
@@ -140,7 +147,12 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
     final nextBoundary = DateTime.fromMillisecondsSinceEpoch(
       (checkpointIndex(now) + 1) * checkpointLength.inMilliseconds,
     );
-    final delay = nextBoundary.difference(now) + checkpointGrace;
+    final delay =
+        nextBoundary.difference(now) +
+        checkpointGrace +
+        Duration(
+          milliseconds: _random.nextInt(checkpointJitter.inMilliseconds),
+        );
     _checkpointTimer = Timer(delay, _checkAndUpdate);
   }
 
@@ -281,7 +293,9 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
     if (!_isVisible) return;
     if (_retryCount < maxRetries) {
       _retryCount++;
-      final delay = baseRetryDelay * _retryCount;
+      final delay =
+          baseRetryDelay * _retryCount +
+          Duration(milliseconds: _random.nextInt(retryJitter.inMilliseconds));
       developer.log(
         'AutoSync: Retrying in ${delay.inMinutes} minutes '
         '(attempt $_retryCount/$maxRetries)',
