@@ -149,9 +149,9 @@ void main() {
   });
 
   test('Zahlenformat', () {
-    expect(formatScore(1234567), '1.234.567');
-    expect(formatScore(-1000), '-1.000');
-    expect(formatCompact(1500), '1,5k');
+    expect(formatScore(1234567), '1,234,567');
+    expect(formatScore(-1000), '-1,000');
+    expect(formatCompact(1500), '1.5k');
     expect(formatCompact(20000), '20k');
   });
 

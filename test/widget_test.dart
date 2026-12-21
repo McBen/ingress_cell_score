@@ -37,7 +37,7 @@ void main() {
   ) async {
     await pumpApp(tester);
 
-    expect(find.textContaining('synthetische Testdaten'), findsOneWidget);
+    expect(find.textContaining('synthetic test data'), findsOneWidget);
     expect(find.text('DEMO-CELL'), findsOneWidget);
 
     // Die Liste baut ihre Einträge lazy. Mit Banner, Cycle-Kopfzeile und der
@@ -49,7 +49,7 @@ void main() {
       expect(spots(tester, line).where((s) => s == FlSpot.nullSpot), isEmpty);
     }
 
-    await tester.scrollUntilVisible(find.text('Checkpoints: 35 von 35'), 200);
-    expect(find.text('Checkpoints: 35 von 35'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Checkpoints: 35 of 35'), 200);
+    expect(find.text('Checkpoints: 35 of 35'), findsOneWidget);
   });
 }
