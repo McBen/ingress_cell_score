@@ -572,12 +572,12 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                         history,
                         px(chartWidthDp),
                         px(chartHeightDp),
-                        1f * density,
+                        0.6f * density,
                         colEnl,
                         colRes,
                         // Dots only if there is room between the 35 points
-                        dotRadiusPx = if (chartWidthDp / (CHECKPOINT_COUNT - 1) >= 3.5f) 0.9f * density else 0f,
-                        lastDotRadiusPx = 2f * density,
+                        dotRadiusPx = if (chartWidthDp / (CHECKPOINT_COUNT - 1) >= 3.5f) 0.7f * density else 0f,
+                        lastDotRadiusPx = 1.2f * density,
                         ringColor = colWidgetBg
                     )
                 } else null
@@ -602,12 +602,12 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                         history,
                         px(chartWidthDp),
                         px(chartHeightDp),
-                        1.25f * density,
+                        0.7f * density,
                         colEnl,
                         colRes,
                         gridColor = (colMuted and 0x00FFFFFF) or 0x55000000,
-                        dotRadiusPx = 1.6f * density,
-                        lastDotRadiusPx = 3.2f * density,
+                        dotRadiusPx = 1f * density,
+                        lastDotRadiusPx = 1.5f * density,
                         ringColor = colWidgetBg
                     )
                 } else null
