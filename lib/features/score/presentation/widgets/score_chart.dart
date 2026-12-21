@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/format/formatters.dart';
+import '../../../../core/localization/localization_extension.dart';
 import '../../domain/cell_score.dart';
 import '../../domain/cycle.dart';
 import '../../domain/faction.dart';
@@ -108,7 +109,10 @@ class ScoreChart extends StatelessWidget {
             ),
           ),
         ),
-        Text('Checkpoint', style: TextStyle(color: mutedColor, fontSize: 12)),
+        Text(
+          context.l10n.checkpoint,
+          style: TextStyle(color: mutedColor, fontSize: 12),
+        ),
       ],
     );
   }

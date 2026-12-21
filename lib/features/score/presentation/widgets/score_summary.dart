@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/format/formatters.dart';
+import '../../../../core/localization/localization_extension.dart';
 import '../../domain/cell_score.dart';
 import '../../domain/faction.dart';
 
@@ -17,13 +18,14 @@ class ScoreSummary extends StatelessWidget {
 
     final String status;
     if (reported == null) {
-      status = 'Kein Gesamtstand gemeldet';
+      status = context.l10n.noTotalScoreReported;
     } else if (leader == null) {
-      status = 'Gleichstand';
+      status = context.l10n.tie;
     } else {
-      status =
-          '${leader.label} führt mit '
-          '${formatScore(reported.difference.abs())}';
+      status = context.l10n.factionLeadsBy(
+        leader.label,
+        formatScore(reported.difference.abs()),
+      );
     }
 
     return Column(

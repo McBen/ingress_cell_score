@@ -287,5 +287,22 @@
   },
     "captureCycleEndEnabled": "Aktiv: Je Cycle ein zusätzlicher Abruf zu einem zufälligen Zeitpunkt in den letzten 5 Stunden, auch bei gesperrtem Gerät.",
     "captureCycleEndDisabled": "Cycle-Abschluss sichern ist aus.",
-    "captureCycleEnd": "Cycle-Abschluss sichern"
+    "captureCycleEnd": "Cycle-Abschluss sichern",
+    "noTotalScoreReported": "Kein Gesamtstand gemeldet",
+    "tie": "Gleichstand",
+    "factionLeadsBy": "{faction} führt mit {score}",
+    "@factionLeadsBy": {
+      "placeholders": {
+        "faction": {
+          "type": "String"
+        },
+        "score": {
+          "type": "String"
+        }
+      }
+    },
+    "widgetNextCp": "Nächster CP:",
+    "widgetCycleEnd": "Cycle-Ende:",
+    "widgetCheckpointLabel": "Checkpoint",
+    "widgetDiffDefault": "Differenz: -"
 }

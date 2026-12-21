@@ -55,6 +55,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       if (enabled) WidgetSyncService.scheduleFinalFetch();
     });
 
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        WidgetSyncService.saveLocalizedLabels(context.l10n);
+      }
+    });
+
     // The home screen always shows the current cycle; older cycles are chosen
     // via history and apply only until returning to the app or until the cycle changes.
     _lifecycle = AppLifecycleListener(

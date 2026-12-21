@@ -301,6 +301,22 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
             val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
 
+            val labelTie = prefs.getString("label_tie", null)
+                ?: flutterPrefs.getString("flutter.label_tie", null)
+                ?: context.getString(R.string.widget_tie)
+            val labelDiff = prefs.getString("label_diff", null)
+                ?: flutterPrefs.getString("flutter.label_diff", null)
+                ?: context.getString(R.string.widget_diff_label)
+            val labelNextCp = prefs.getString("label_next_cp", null)
+                ?: flutterPrefs.getString("flutter.label_next_cp", null)
+                ?: "Nächster CP:"
+            val labelCycleEnd = prefs.getString("label_cycle_end", null)
+                ?: flutterPrefs.getString("flutter.label_cycle_end", null)
+                ?: "Cycle-Ende:"
+            val labelCheckpoint = prefs.getString("label_checkpoint", null)
+                ?: flutterPrefs.getString("flutter.label_checkpoint", null)
+                ?: "Checkpoint"
+
             var specificCellId = prefs.getString("widget_cell_id_$appWidgetId", null)
             val storedGlobalCellId = flutterPrefs.getString("flutter.selected_cell_name", null)
             val globalCellId = storedGlobalCellId ?: "NR02-GOLF-12"
@@ -358,8 +374,8 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             var cellName = specificCellId
             var enlScore = "-"
             var resScore = "-"
-            var diffStr = "Differenz: -"
-            var checkpointsInfo = "Checkpoints: -"
+            var diffStr = labelDiff
+            var checkpointsInfo = "-"
             var isDemo = false
 
             // Compact (one-row) layout
@@ -386,7 +402,7 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             val cycleEndText = SimpleDateFormat("dd.MM. HH:mm", Locale.getDefault())
                 .format(Date(currentCycleStartMs + CYCLE_MS))
             var compactCheckpoint = "CP $nextCp\n$nextCpTime"
-            checkpointsInfo = "CP $nextCp um $nextCpTime (-/35)"
+            checkpointsInfo = context.getString(R.string.widget_cp_at_time_dash, nextCp, nextCpTime)
 
             if (snapshotJson != null) {
                 try {
@@ -403,12 +419,12 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                     resValue = res
                     if (enl >= 0) enlScore = formatGrouped(enl.toLong())
                     if (res >= 0) resScore = formatGrouped(res.toLong())
-                    diffStr = if (diff > 0) "ENL +${formatGrouped(diff.toLong())}" else if (diff < 0) "RES +${formatGrouped(-diff.toLong())}" else "Gleichstand"
+                    diffStr = if (diff > 0) "ENL +${formatGrouped(diff.toLong())}" else if (diff < 0) "RES +${formatGrouped(-diff.toLong())}" else labelTie
                     isDemo = json.optBoolean("isDemo", false)
                     leadText = when {
                         diff > 0 -> "ENL +${formatCompact(diff)}"
                         diff < 0 -> "RES +${formatCompact(-diff)}"
-                        else -> "Gleichstand"
+                        else -> labelTie
                     }
                     leadLabel = when {
                         diff > 0 -> "ENL"
@@ -418,7 +434,7 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                     leadAmount = when {
                         diff > 0 -> "+${formatCompact(diff)}"
                         diff < 0 -> "+${formatCompact(-diff)}"
-                        else -> "Gleich\nstand"
+                        else -> labelTie.replace(" ", "\n")
                     }
                     leadColor = when {
                         diff > 0 -> colEnl
@@ -440,7 +456,7 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                         historyArray = history
                         val historyCount = history?.length()
                         recordedCount = historyCount
-                        checkpointsInfo = "CP $nextCp um $nextCpTime (${historyCount ?: "-"}/35)"
+                        checkpointsInfo = context.getString(R.string.widget_cp_at_time, nextCp, nextCpTime, historyCount?.toString() ?: "-")
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error parsing snapshotJson", e)
@@ -619,9 +635,9 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_enl_delta, deltas?.let { formatDelta(it.first) } ?: "")
                 views.setTextViewText(R.id.widget_res_delta, deltas?.let { formatDelta(it.second) } ?: "")
 
-                views.setTextViewText(R.id.widget_checkpoint_count, "Checkpoint ${recordedCount ?: "-"}/$CHECKPOINT_COUNT")
-                views.setTextViewText(R.id.widget_next_checkpoint, "Nächster CP: $nextCpTime")
-                views.setTextViewText(R.id.widget_cycle_end, "Cycle-Ende: $cycleEndText")
+                views.setTextViewText(R.id.widget_checkpoint_count, "$labelCheckpoint ${recordedCount ?: "-"}/$CHECKPOINT_COUNT")
+                views.setTextViewText(R.id.widget_next_checkpoint, "$labelNextCp $nextCpTime")
+                views.setTextViewText(R.id.widget_cycle_end, "$labelCycleEnd $cycleEndText")
             }
 
             val intent = Intent(context, WidgetConfigActivity::class.java)

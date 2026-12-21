@@ -1,5 +1,6 @@
 import 'package:home_widget/home_widget.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../score/domain/score_repository.dart';
 import 'widget_chart_generator.dart';
 import 'widget_snapshot.dart';
@@ -36,6 +37,28 @@ class WidgetSyncService {
       );
     } catch (_) {}
     await scheduleFinalFetch();
+  }
+
+  static Future<void> saveLocalizedLabels(AppLocalizations l10n) async {
+    try {
+      await HomeWidget.saveWidgetData<String>(
+        'label_next_cp',
+        l10n.widgetNextCp,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'label_cycle_end',
+        l10n.widgetCycleEnd,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'label_checkpoint',
+        l10n.widgetCheckpointLabel,
+      );
+      await HomeWidget.saveWidgetData<String>('label_tie', l10n.tie);
+      await HomeWidget.saveWidgetData<String>(
+        'label_diff',
+        l10n.widgetDiffDefault,
+      );
+    } catch (_) {}
   }
 
   /// Asks the native side to (re)plan or cancel its alarm. The receiver
