@@ -7,10 +7,7 @@ class ScoreCheckpoint {
     required int enlightened,
     required int resistance,
     required this.recordedAt,
-  }) : score = FactionScore(
-          enlightened: enlightened,
-          resistance: resistance,
-        ) {
+  }) : score = FactionScore(enlightened: enlightened, resistance: resistance) {
     RangeError.checkValueInInterval(
       checkpoint,
       1,
@@ -19,7 +16,7 @@ class ScoreCheckpoint {
     );
   }
 
-  /// 1 bis 35.
+  /// 1 to 35.
   final int checkpoint;
   final FactionScore score;
   final DateTime recordedAt;

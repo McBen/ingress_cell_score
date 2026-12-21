@@ -1,9 +1,9 @@
 import 'cell_score.dart';
 
-/// Austauschbarer Datenadapter. In Meilenstein 1 absichtlich ohne
-/// Implementierung, siehe docs/INTEL_AUTH.md.
+/// Interchangeable data adapter. Intentionally without implementation in milestone 1,
+/// see docs/INTEL_AUTH.md.
 abstract class IntelScoreService {
-  /// Wirft bei Problemen eine [IntelException].
+  /// Throws an [IntelException] on problems.
   Future<CellScore> fetchCellScore({
     required double latitude,
     required double longitude,
@@ -26,7 +26,7 @@ final class IntelSessionExpiredException extends IntelException {
   const IntelSessionExpiredException();
 }
 
-/// Intel meldet `error: "out of date"`: Der Versionsparameter ist veraltet.
+/// Intel reports `error: "out of date"`: The version parameter is outdated.
 final class IntelClientOutdatedException extends IntelException {
   const IntelClientOutdatedException();
 }

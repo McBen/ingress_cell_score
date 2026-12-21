@@ -1,5 +1,5 @@
-/// Session-Daten für Intel. Gehört ausschließlich in den sicheren
-/// Plattformspeicher (ab Meilenstein 2), nie in SQLite oder Logs.
+/// Session data for Intel. Belongs exclusively in secure
+/// platform storage, never in SQLite or logs.
 class IntelSession {
   const IntelSession({
     required this.sessionId,
@@ -11,7 +11,7 @@ class IntelSession {
   final String csrfToken;
   final DateTime createdAt;
 
-  /// Verhindert, dass Zugangsdaten versehentlich in Logs landen.
+  /// Prevents credentials from accidentally ending up in logs.
   @override
   String toString() =>
       'IntelSession(createdAt: ${createdAt.toIso8601String()}, '

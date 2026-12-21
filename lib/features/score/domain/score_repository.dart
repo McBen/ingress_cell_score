@@ -3,23 +3,23 @@ import 'cell_score.dart';
 import 'cycle.dart';
 
 abstract interface class ScoreRepository {
-  /// Legt die Cell an oder aktualisiert Name und Mittelpunkt. Die Auswahl
-  /// bleibt unverändert.
+  /// Creates the cell or updates name and center point. The selection
+  /// remains unchanged.
   Future<void> saveCell(Cell cell);
 
-  /// Macht genau diese Cell zur ausgewählten.
+  /// Makes this exact cell the selected one.
   Future<void> selectCell(String cellId);
 
   Future<Cell?> selectedCell();
 
-  /// Alle gespeicherten Cells, alphabetisch nach Name.
+  /// All saved cells, alphabetically by name.
   Future<List<Cell>> allCells();
 
-  /// Führt [score] mit den gespeicherten Daten zusammen. Vorhandene
-  /// Checkpoints, die in [score] fehlen, bleiben erhalten.
+  /// Merges [score] with the stored data. Existing checkpoints
+  /// that are missing in [score] are retained.
   Future<void> saveScore(CellScore score);
 
-  /// Gespeicherte Cycles der Cell, neuester zuerst.
+  /// Saved cycles of the cell, newest first.
   Future<List<Cycle>> cyclesFor(String cellId);
 
   Future<CellScore?> loadScore(String cellId, Cycle cycle);

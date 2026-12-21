@@ -23,7 +23,7 @@ class SqliteScoreRepository implements ScoreRepository {
       await txn.rawUpdate(sql.clearSelection);
       final changed = await txn.rawUpdate(sql.markSelected, [cellId]);
       if (changed != 1) {
-        // Bricht die Transaktion ab; die alte Auswahl bleibt bestehen.
+        // Aborts the transaction; the old selection remains.
         throw StateError('Unbekannte Cell');
       }
       await txn.rawUpdate(sql.saveSelectedCellSetting, [cellId]);
@@ -96,7 +96,7 @@ class SqliteScoreRepository implements ScoreRepository {
 
   @override
   Future<CellScore?> loadScore(String cellId, Cycle cycle) {
-    // Eine Transaktion, damit alle Abfragen denselben Stand sehen.
+    // A single transaction so all queries see the same state.
     return _db.transaction((txn) async {
       final cells = await txn.query(
         'cells',
@@ -159,7 +159,7 @@ class SqliteScoreRepository implements ScoreRepository {
       ]);
       return;
     }
-    // Demo- und echte Daten dürfen sich nie unter derselben ID mischen.
+    // Demo and real data must never mix under the same ID.
     if ((existing.single['is_demo'] == 1) != cell.isDemo) {
       throw StateError('Demo- und echte Cell teilen sich eine ID');
     }

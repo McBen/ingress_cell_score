@@ -1,21 +1,21 @@
-/// Ein Scoring-Cycle: 35 Checkpoints im Abstand von 5 Stunden (175 h).
+/// A scoring cycle: 35 checkpoints at intervals of 5 hours (175 h).
 ///
-/// Die Ausrichtung auf Vielfache von 175 h seit der Unix-Epoche stammt aus
-/// IITC-CE `core/code/region_scoreboard.js` (`cycleStartTime`). IITC liest aus
-/// der Intel-Antwort keine Cycle-Kennung, deshalb wird sie hier berechnet.
+/// The alignment to multiples of 175 h since the Unix epoch comes from
+/// IITC-CE `core/code/region_scoreboard.js` (`cycleStartTime`). IITC does not read
+/// a cycle ID from the Intel response, so it is calculated here.
 class Cycle {
   const Cycle(this.id);
 
-  /// Der Cycle, in dessen Zeitfenster [time] liegt.
+  /// The cycle in whose time window [time] falls.
   factory Cycle.containing(DateTime time) =>
       Cycle(time.millisecondsSinceEpoch ~/ duration.inMilliseconds);
 
-  /// Ordnet eine abgerufene Score-Historie einem Cycle zu.
+  /// Associates a fetched score history with a cycle.
   ///
-  /// Direkt nach einem Cycle-Wechsel kann noch die alte Historie geliefert
-  /// werden. Liegt [highestCheckpoint] im laufenden Cycle noch in der
-  /// Zukunft, gehören die Daten zum vorherigen Cycle. [clockTolerance] fängt
-  /// kleine Abweichungen der Geräteuhr ab.
+  /// Right after a cycle transition, the old history may still be delivered.
+  /// If [highestCheckpoint] still lies in the future within the current cycle,
+  /// the data belongs to the previous cycle. [clockTolerance] absorbs
+  /// minor device clock discrepancies.
   factory Cycle.forSnapshot({
     required DateTime fetchedAt,
     required int highestCheckpoint,
@@ -32,7 +32,7 @@ class Cycle {
   static const checkpointInterval = Duration(hours: 5);
   static const duration = Duration(hours: 175);
 
-  /// Fortlaufende Nummer seit der Unix-Epoche.
+  /// Sequential number since the Unix epoch.
   final int id;
 
   DateTime get startsAt => DateTime.fromMillisecondsSinceEpoch(
@@ -40,15 +40,15 @@ class Cycle {
     isUtc: true,
   );
 
-  /// Gleichzeitig der Zeitpunkt von Checkpoint 35.
+  /// At the same time, the timestamp of checkpoint 35.
   DateTime get endsAt => startsAt.add(duration);
 
   Cycle get previous => Cycle(id - 1);
 
-  /// Jahr und laufende Nummer des Cycles innerhalb dieses Jahres.
+  /// Year and sequential number of the cycle within that year.
   ///
-  /// Die Nummer zählt die 175-h-Cycles seit Jahresbeginn (lokale Zeit, wie
-  /// `getFullYear()` / `new Date(year, 0)` in JavaScript). Gleiche Logik wie
+  /// The number counts 175 h cycles since the beginning of the year (local time, like
+  /// `getFullYear()` / `new Date(year, 0)` in JavaScript). Same logic as
   /// `toString()` in IITC (`yyyy.cycle`).
   ({int year, int number}) get yearCycle {
     final start = startsAt.toLocal();
@@ -65,7 +65,7 @@ class Cycle {
     return (year: year, number: number);
   }
 
-  /// Anzeigename im Format `yyyy.n`, z. B. `2026.47`.
+  /// Display name in the format `yyyy.n`, e.g., `2026.47`.
   String get yearCycleName {
     final c = yearCycle;
     return '${c.year}.${c.number}';
@@ -81,7 +81,7 @@ class Cycle {
     return startsAt.add(checkpointInterval * checkpoint);
   }
 
-  /// Anzahl der Checkpoints, deren Zeitpunkt bei [now] erreicht ist.
+  /// Number of checkpoints whose timestamp has been reached at [now].
   int elapsedCheckpoints(DateTime now) {
     final elapsed =
         now.difference(startsAt).inMilliseconds ~/
@@ -89,7 +89,7 @@ class Cycle {
     return elapsed.clamp(0, checkpointCount);
   }
 
-  /// Ermittelt den nächsten anstehenden Checkpoint und die verbleibende Zeit.
+  /// Determines the next upcoming checkpoint and the remaining time.
   (int checkpoint, Duration remaining)? nextCheckpoint(DateTime now) {
     for (var cp = 1; cp <= checkpointCount; cp++) {
       final time = checkpointTime(cp);

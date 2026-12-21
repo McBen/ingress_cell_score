@@ -46,9 +46,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     );
     _scheduler?.start();
 
-    // Die Startseite zeigt immer den aktuellen Cycle; ältere Cycles werden
-    // über die Historie gewählt und gelten nur bis zur Rückkehr in die App
-    // bzw. bis zum Cycle-Wechsel.
+    // The home screen always shows the current cycle; older cycles are chosen
+    // via history and apply only until returning to the app or until the cycle changes.
     _lifecycle = AppLifecycleListener(
       onResume: () {
         _ensureCurrentCycle();
@@ -87,7 +86,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     _configuringWidget = true;
     try {
       await showCellInputDialog(context, ref, appWidgetId: widgetId);
-      // Die Zelle dieses Widgets kann neu sein: fehlende Daten sofort holen.
+      // This widget's cell may be new: fetch missing data immediately.
       unawaited(_scheduler?.checkNow());
     } finally {
       _configuringWidget = false;
@@ -112,7 +111,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final current = Cycle.containing(DateTime.now());
     ref.read(selectedCycleIdProvider.notifier).select(current.id);
 
-    // Beim nächsten Cycle-Wechsel erneut umschalten.
+    // Switch again on the next cycle change.
     _cycleTimer?.cancel();
     _cycleTimer = Timer(
       current.endsAt.difference(DateTime.now()) + const Duration(seconds: 1),
@@ -131,7 +130,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     await _scheduler?.checkNow();
   }
 
-  /// Testphase: speichert das Log (Login- und Request-Zeiten) als Textdatei.
+  /// Testing phase: saves the log (login and request times) as a text file.
   Future<void> _exportLog() async {
     try {
       final bytes = await AppLog.readAll();
@@ -160,9 +159,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     }
   }
 
-  /// Deckkraft des Widget-Hintergrunds (alle Widgets). Je nach Hintergrundbild
-  /// ist ein halbtransparenter Hintergrund besser lesbar als ein ganz
-  /// transparenter, deshalb nicht unter [WidgetSyncService.minOpacity].
+  /// Opacity of the widget background (all widgets). Depending on the background image,
+  /// a semi-transparent background is more readable than a fully transparent one,
+  /// therefore not below [WidgetSyncService.minOpacity].
   Future<void> _showWidgetOpacity() async {
     var value = (await WidgetSyncService.loadOpacity()).toDouble();
     if (!mounted) return;
@@ -228,7 +227,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     );
   }
 
-  /// Der Scheduler ist die einzige Quelle für automatische Abrufe.
+  /// The scheduler is the sole source for automatic fetches.
   void _onScoresUpdated() {
     if (!mounted) return;
     ref.invalidate(dashboardProvider);
@@ -253,10 +252,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final hasSessionAsync = ref.watch(hasIntelSessionProvider);
     final hasSession = hasSessionAsync.asData?.value ?? false;
 
-    // Neue Cell gewählt (auch die erste): sofort prüfen, ob Daten fehlen. Der
-    // Scheduler holt nur Cells, die älter als der aktuelle Checkpoint sind.
+    // New cell selected (including the first one): immediately check if data is missing.
+    // The scheduler only fetches cells older than the current checkpoint.
     ref.listen(dashboardProvider, (previous, next) {
-      if (previous == null || !previous.hasValue) return; // erster Ladevorgang
+      if (previous == null || !previous.hasValue) return; // initial load
       final oldId = previous.value?.cell.id;
       final newId = next.value?.cell.id;
       if (newId != null && newId != oldId) {
@@ -496,7 +495,7 @@ class _CycleHeader extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 8),
-        // Nur sichtbar, wenn ein vergangener Cycle angezeigt wird.
+        // Only visible when a past cycle is displayed.
         if (!isCurrent) ...[
           FilledButton.tonalIcon(
             onPressed: () => ref
@@ -534,7 +533,7 @@ class _MetadataState extends State<_Metadata> {
   @override
   void initState() {
     super.initState();
-    // Nach dem Zurückkehren in die App sofort neu rechnen
+    // Recalculate immediately upon returning to the app
     _lifecycle = AppLifecycleListener(onResume: _tick);
     _scheduleNextUpdate();
   }

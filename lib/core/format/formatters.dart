@@ -1,13 +1,13 @@
-/// Kleine Formatierer. Tausendertrenner und Dezimalzeichen richten sich nach
-/// der Sprache (de: 1.234.567 / 1,5k, en: 1,234,567 / 1.5k).
+/// Small formatters. Thousand separators and decimal signs depend on the
+/// locale (de: 1.234.567 / 1,5k, en: 1,234,567 / 1.5k).
 library;
 
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:intl/intl.dart';
 
-/// Aktuelle Sprache: die von der App gesetzte (Intl.defaultLocale), sonst die
-/// des Systems. Unbekannte Sprachen fallen auf Englisch zurück.
+/// Current locale: the one set by the app (Intl.defaultLocale), otherwise the
+/// system locale. Unknown languages fall back to English.
 String _locale() =>
     Intl.defaultLocale ?? PlatformDispatcher.instance.locale.toLanguageTag();
 
@@ -25,7 +25,7 @@ NumberFormat _numberFormat({int maxFractionDigits = 0}) {
 /// 1234567 -> "1.234.567" (de) / "1,234,567" (en)
 String formatScore(int value) => _numberFormat().format(value);
 
-/// Kurzform für Achsenbeschriftungen: 950, 12k, 1,5k, 2,5M (de) / 1.5k (en).
+/// Short form for axis labels: 950, 12k, 1,5k, 2,5M (de) / 1.5k (en).
 String formatCompact(num value) {
   final nf = _numberFormat(maxFractionDigits: 1);
   if (value.abs() >= 1000000) {
@@ -39,13 +39,13 @@ String formatCompact(num value) {
 
 String _two(int v) => v.toString().padLeft(2, '0');
 
-/// Lokale Zeit, "27.11. 09:00".
+/// Local time, "27.11. 09:00".
 String formatDayTime(DateTime time) {
   final t = time.toLocal();
   return '${_two(t.day)}.${_two(t.month)}. ${_two(t.hour)}:${_two(t.minute)}';
 }
 
-/// Verbleibende Zeit bis zum Checkpoint minutenaugenau formatiert.
+/// Remaining time until the checkpoint formatted to the exact minute.
 String formatTimeUntil(Duration duration) {
   if (duration.isNegative) return '0 Min.';
   final hours = duration.inHours;

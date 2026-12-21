@@ -1,7 +1,7 @@
-/// AUSSCHLIESSLICH SYNTHETISCHE TESTDATEN.
+/// EXCLUSIVELY SYNTHETIC TEST DATA.
 ///
-/// Nichts hiervon stammt aus Ingress Intel. Die Werte sind frei berechnet und
-/// hängen an einer Cell mit `isDemo: true`, die die UI sichtbar markiert.
+/// None of this originates from Ingress Intel. The values are freely calculated and
+/// attached to a cell with `isDemo: true`, which the UI marks visibly.
 library;
 
 import '../../cells/domain/cell.dart';
@@ -13,16 +13,16 @@ import '../domain/score_repository.dart';
 
 const demoCellId = 'demo-cell';
 
-/// Im älteren Demo-Cycle absichtlich fehlende Checkpoints.
+/// Checkpoints intentionally missing in the older demo cycle.
 const demoGaps = {7, 8, 19, 27, 29};
 
 Cell demoCell() => Cell(
-      id: demoCellId,
-      name: 'DEMO-CELL',
-      latitude: 0,
-      longitude: 0,
-      isDemo: true,
-    );
+  id: demoCellId,
+  name: 'DEMO-CELL',
+  latitude: 0,
+  longitude: 0,
+  isDemo: true,
+);
 
 CellScore demoScore(Cycle cycle, {Set<int> missing = const {}}) {
   final checkpoints = [
@@ -36,7 +36,7 @@ CellScore demoScore(Cycle cycle, {Set<int> missing = const {}}) {
         ),
   ];
 
-  // Nur für die Demo: einfacher Mittelwert der vorhandenen Checkpoints.
+  // Demo only: simple average of existing checkpoints.
   int mean(int Function(ScoreCheckpoint) value) =>
       checkpoints.fold<int>(0, (sum, c) => sum + value(c)) ~/
       checkpoints.length;
@@ -53,10 +53,13 @@ CellScore demoScore(Cycle cycle, {Set<int> missing = const {}}) {
   );
 }
 
-/// Legt beim ersten Start zwei abgeschlossene Demo-Cycles an: den letzten
-/// vollständig (35 Checkpoints), den davor mit Lücken. Hat der Nutzer bereits
-/// eine Cell ausgewählt, passiert nichts.
-Future<void> seedDemoDataIfEmpty(ScoreRepository repository, DateTime now) async {
+/// Creates two completed demo cycles on first startup: the last one
+/// complete (35 checkpoints), the one before with gaps. If the user has already
+/// selected a cell, nothing happens.
+Future<void> seedDemoDataIfEmpty(
+  ScoreRepository repository,
+  DateTime now,
+) async {
   if (await repository.selectedCell() != null) {
     return;
   }

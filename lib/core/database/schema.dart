@@ -1,8 +1,8 @@
-/// Alle SQL-Anweisungen an einer Stelle.
+/// All SQL statements in one place.
 ///
-/// Bewusst ohne `ON CONFLICT ... DO UPDATE`: Das braucht SQLite 3.24, ältere
-/// Android-Versionen bringen eine ältere SQLite mit. Ebenso ohne
-/// `INSERT OR IGNORE`, weil das auch CHECK-Verletzungen verschlucken würde.
+/// Intentionally without `ON CONFLICT ... DO UPDATE`: This requires SQLite 3.24; older
+/// Android versions ship with an older SQLite. Also without
+/// `INSERT OR IGNORE`, because that would also swallow CHECK violations.
 library;
 
 const schemaVersion = 1;
@@ -39,7 +39,7 @@ CREATE TABLE checkpoints (
   PRIMARY KEY (cell_id, cycle_id, checkpoint)
 )''';
 
-/// Der gemeldete Gesamtstand je Cell und Cycle.
+/// The reported total score per cell and cycle.
 const createCellCycleScores = '''
 CREATE TABLE cell_cycle_scores (
   cell_id     TEXT    NOT NULL REFERENCES cells (cell_id) ON DELETE CASCADE,
@@ -93,7 +93,7 @@ INSERT INTO cycles (cycle_id, starts_at, ends_at)
 SELECT ?1, ?2, ?3
 WHERE NOT EXISTS (SELECT 1 FROM cycles WHERE cycle_id = ?1)''';
 
-/// Aktualisiert nur bei geänderten Werten und nie mit älteren Daten.
+/// Updates only on changed values and never with older data.
 const updateCheckpoint = '''
 UPDATE checkpoints SET enlightened = ?4, resistance = ?5, recorded_at = ?6
 WHERE cell_id = ?1 AND cycle_id = ?2 AND checkpoint = ?3
@@ -109,7 +109,7 @@ WHERE NOT EXISTS (
   WHERE cell_id = ?1 AND cycle_id = ?2 AND checkpoint = ?3
 )''';
 
-/// Ein fehlender Gesamtstand löscht keinen vorhandenen.
+/// A missing total score does not delete an existing one.
 const updateCycleScore = '''
 UPDATE cell_cycle_scores SET
   enlightened = COALESCE(?3, enlightened),

@@ -5,24 +5,24 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
-/// Einfaches Datei-Log für die Testphase. Läuft auch im Release-Build.
+/// Simple file log for the testing phase. Also runs in release builds.
 ///
-/// Eine Zeile pro Ereignis: `Zeit | Quelle | Ereignis | Text`. Die Datei liegt im
-/// App-Verzeichnis, wird bei etwa 512 KB rotiert (`cellscore.log.1` ist die
-/// vorherige Datei) und lässt sich über das Menü exportieren.
+/// One line per event: `Time | Source | Event | Text`. The file resides in the
+/// app directory, rotates at approximately 512 KB (`cellscore.log.1` is the
+/// previous file), and can be exported via the menu.
 ///
-/// Nie Sitzungsdaten, Tokens oder Cookies loggen, nur Zeiten, Zelle,
-/// Ergebnis und Fehlertypen.
+/// Never log session data, tokens, or cookies—only times, cell,
+/// result, and error types.
 class AppLog {
   AppLog._();
 
   static const fileName = 'cellscore.log';
   static const _maxBytes = 512 * 1024;
 
-  /// `app` oder `background` (Hintergrund-Isolate des Widgets).
+  /// `app` or `background` (widget background isolate).
   static String source = 'app';
 
-  /// Schreibzugriffe laufen nacheinander, damit Zeilen nicht durcheinander geraten.
+  /// Write operations run sequentially so lines do not get interleaved.
   static Future<void> _queue = Future<void>.value();
 
   static Future<File> _file() async {
@@ -30,16 +30,15 @@ class AppLog {
     return File('${dir.path}${Platform.pathSeparator}$fileName');
   }
 
-  /// Hängt eine Zeile an. Fehler beim Schreiben werden verschluckt: Das Log
-  /// darf die App nie stören.
+  /// Appends a line. Write errors are swallowed: the log must never disrupt the app.
   static void write(String event, String message) {
     final line = '${_timestamp(DateTime.now())} | $source | $event | $message';
     developer.log(line, name: 'AppLog');
     _queue = _queue.then((_) => _append('$line\n')).catchError((Object _) {});
   }
 
-  /// Wartet, bis alle bisherigen Zeilen geschrieben sind. Wichtig, bevor ein
-  /// Hintergrund-Isolate endet.
+  /// Waits until all previous lines have been written. Important before a
+  /// background isolate terminates.
   static Future<void> flush() => _queue;
 
   static Future<void> _append(String line) async {
@@ -52,7 +51,7 @@ class AppLog {
     await file.writeAsString(line, mode: FileMode.append, flush: true);
   }
 
-  /// Vorherige und aktuelle Datei, zum Exportieren. Leer, wenn es noch kein Log gibt.
+  /// Previous and current file, for exporting. Empty if no log exists yet.
   static Future<Uint8List> readAll() async {
     await flush();
     final file = await _file();
@@ -63,7 +62,7 @@ class AppLog {
     return out.takeBytes();
   }
 
-  /// `2026-12-15 10:38:12 +01:00` (lokale Zeit mit Abweichung zu UTC).
+  /// `2026-12-15 10:38:12 +01:00` (local time with offset from UTC).
   static String _timestamp(DateTime time) {
     final t = time.toLocal();
     String two(int v) => v.toString().padLeft(2, '0');
@@ -75,7 +74,7 @@ class AppLog {
         '${two(t.hour)}:${two(t.minute)}:${two(t.second)} $sign$hours:$minutes';
   }
 
-  /// Für Tests: Text statt Bytes.
+  /// For tests: text instead of bytes.
   static Future<String> readAllAsString() async =>
       utf8.decode(await readAll(), allowMalformed: true);
 }

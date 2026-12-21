@@ -48,7 +48,7 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
     );
   } finally {
     container.dispose();
-    // Der Isolate endet gleich: erst alle Zeilen schreiben.
+    // The isolate is about to terminate: write all lines first.
     await AppLog.flush();
   }
 }

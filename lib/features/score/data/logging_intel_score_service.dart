@@ -3,8 +3,8 @@ import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
 import '../domain/intel_score_service.dart';
 
-/// Schreibt jeden Score-Request mit Uhrzeit, Dauer und Ergebnis ins Log.
-/// Reicht alles unverändert an den eigentlichen Service weiter.
+/// Writes every score request with timestamp, duration, and result to the log.
+/// Passes everything unchanged to the underlying service.
 class LoggingIntelScoreService implements IntelScoreService {
   LoggingIntelScoreService(this._inner);
 
@@ -34,7 +34,7 @@ class LoggingIntelScoreService implements IntelScoreService {
       );
       return score;
     } catch (e) {
-      // Nur der Typ: Meldungen könnten Sitzungsdaten enthalten.
+      // Type only: messages might contain session data.
       AppLog.write(
         'score-request',
         'Fehler nach ${watch.elapsedMilliseconds} ms: ${e.runtimeType}',

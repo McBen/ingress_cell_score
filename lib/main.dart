@@ -16,8 +16,8 @@ void main() {
   unawaited(HomeWidget.registerInteractivityCallback(widgetBackgroundCallback));
 
   runApp(
-    // Kein automatisches Wiederholen: Fehler werden angezeigt, der Nutzer löst
-    // den neuen Versuch aus. Wichtig, sobald Intel-Requests dazukommen.
+    // No automatic retries: errors are displayed, and the user triggers
+    // the new attempt. Important as soon as Intel requests are added.
     ProviderScope(
       retry: (retryCount, error) => null,
       child: const IngressCellScoreApp(),

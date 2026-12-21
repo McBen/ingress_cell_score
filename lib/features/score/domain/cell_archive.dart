@@ -7,8 +7,8 @@ import 'faction.dart';
 import 'score_checkpoint.dart';
 import 'score_repository.dart';
 
-/// Eine Export-/Importdatei ist ungültig oder passt nicht zur aktuellen Cell.
-/// [message] ist für den Nutzer gedacht.
+/// An export/import file is invalid or does not match the current cell.
+/// [message] is intended for the user.
 class ArchiveFormatException implements Exception {
   const ArchiveFormatException(this.message);
 
@@ -18,7 +18,7 @@ class ArchiveFormatException implements Exception {
   String toString() => message;
 }
 
-/// Ergebnis für einen Cycle aus der Importdatei.
+/// Result for a cycle from the import file.
 class ImportItem {
   const ImportItem({
     required this.local,
@@ -27,16 +27,16 @@ class ImportItem {
     required this.changed,
   });
 
-  /// Bisheriger Stand, `null` wenn der Cycle lokal noch nicht existiert.
+  /// Previous state, `null` if the cycle does not yet exist locally.
   final CellScore? local;
 
-  /// Zusammengeführter Stand, der gespeichert würde.
+  /// Merged state that would be saved.
   final CellScore merged;
 
-  /// Checkpoints, die lokal bisher fehlen.
+  /// Checkpoints that are currently missing locally.
   final int addedCheckpoints;
 
-  /// `false`, wenn die Datei nichts Neues enthält.
+  /// `false` if the file contains nothing new.
   final bool changed;
 
   bool get isNew => local == null;
@@ -55,12 +55,12 @@ class ImportPlan {
   bool get hasChanges => items.any((i) => i.changed);
 }
 
-/// Export und Import der gespeicherten Daten einer Cell als JSON-Datei.
+/// Export and import of a cell's stored data as a JSON file.
 ///
-/// Der Import führt zusammen und löscht nie lokale Daten: Checkpoints werden
-/// nach ihrer Nummer vereinigt, bei Konflikten gewinnt der mit dem neueren
-/// `recordedAt` (bei Gleichstand der lokale). Der gemeldete Gesamtstand eines
-/// Cycles kommt von der Seite mit dem neueren `updatedAt`.
+/// The import merges and never deletes local data: checkpoints are
+/// combined by their number; in case of conflicts, the one with the newer
+/// `recordedAt` wins (local wins on tie). The reported total score of a
+/// cycle comes from the side with the newer `updatedAt`.
 class CellArchive {
   CellArchive(this._repository);
 
@@ -69,7 +69,7 @@ class CellArchive {
   static const formatName = 'cellscore-cell-archive';
   static const formatVersion = 1;
 
-  /// Schutz gegen offensichtlich kaputte oder absichtlich riesige Dateien.
+  /// Protection against obviously corrupted or intentionally huge files.
   static const maxCycles = 5000;
   static const _maxCycleId = 100000;
   static final _maxMillis = DateTime.utc(2100).millisecondsSinceEpoch;
@@ -82,7 +82,7 @@ class CellArchive {
   }) async {
     final cycles = await _repository.cyclesFor(cell.id);
     final scores = <CellScore>[];
-    // cyclesFor liefert den neuesten zuerst; die Datei ist chronologisch.
+    // cyclesFor returns the newest first; the file is chronological.
     for (final cycle in cycles.reversed) {
       final score = await _repository.loadScore(cell.id, cycle);
       if (score != null) scores.add(score);
@@ -133,8 +133,8 @@ class CellArchive {
 
   // ---------------------------------------------------------------- Import
 
-  /// Liest [text], prüft ihn gegen [cell] und berechnet, was der Import
-  /// ändern würde. Schreibt nichts.
+  /// Reads [text], validates it against [cell], and calculates what the import
+  /// would change. Writes nothing.
   Future<ImportPlan> planImport(Cell cell, String text) async {
     final imported = decode(text, cell);
     final items = <ImportItem>[];
@@ -154,8 +154,8 @@ class CellArchive {
   }
 
   Future<void> applyImport(ImportPlan plan) async {
-    // Älteste zuerst: saveScore merkt sich den letzten Update-Zeitpunkt, der
-    // zuletzt geschriebene soll der neueste sein.
+    // Oldest first: saveScore remembers the last update timestamp; the one
+    // written last should be the newest.
     final changed = plan.items.where((i) => i.changed).toList()
       ..sort((a, b) => a.merged.updatedAt.compareTo(b.merged.updatedAt));
     for (final item in changed) {
@@ -163,7 +163,7 @@ class CellArchive {
     }
   }
 
-  /// Führt [imported] in [local] ein; beide gehören zum selben Cycle.
+  /// Merges [imported] into [local]; both belong to the same cycle.
   static CellScore merge(CellScore? local, CellScore imported) {
     if (local == null) return imported;
 
@@ -174,15 +174,15 @@ class CellArchive {
     return CellScore(
       cell: local.cell,
       cycle: local.cycle,
-      // CellScore behält bei gleicher Nummer den neueren, bei Gleichstand den
-      // späteren Eintrag: lokale Checkpoints deshalb zuletzt.
+      // For the same checkpoint number, CellScore keeps the newer entry, or the later
+      // one on a tie: therefore, local checkpoints are placed last.
       checkpoints: [...imported.checkpoints, ...local.checkpoints],
       updatedAt: newer.updatedAt,
       reported: newer.reported ?? older.reported,
     );
   }
 
-  /// Liest und validiert die Datei. Alle Cycles werden [target] zugeordnet.
+  /// Reads and validates the file. All cycles are assigned to [target].
   static List<CellScore> decode(String text, Cell target) {
     final Object? root;
     try {
@@ -288,7 +288,7 @@ class CellArchive {
     return result;
   }
 
-  // ---------------------------------------------------------------- Helfer
+  // ---------------------------------------------------------------- Helpers
 
   static int _int(Object? value, String name, {int min = 0, int? max}) {
     if (value is! int || value < min || (max != null && value > max)) {

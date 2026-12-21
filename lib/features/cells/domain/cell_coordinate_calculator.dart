@@ -1,13 +1,13 @@
-/// Umrechnung zwischen Ingress-Scoring-Zellnamen (z. B. "NR02-ALPHA-07")
-/// und geografischen Positionen.
+/// Conversion between Ingress scoring cell names (e.g., "NR02-ALPHA-07")
+/// and geographical positions.
 ///
-/// Basiert auf dem IITC-Plugin "regions.js" von jonatkins. Eine Scoring-Zelle
-/// ist eine S2-Zelle auf Level 6.
+/// Based on jonatkins' IITC plugin "regions.js". A scoring cell
+/// is an S2 cell at level 6.
 library;
 
 import 'dart:math' as math;
 
-/// Geografische Koordinate in Grad.
+/// Geographical coordinate in degrees.
 typedef GeoLocation = ({double lat, double lng});
 
 abstract final class CellCoordinateCalculator {
@@ -39,8 +39,8 @@ abstract final class CellCoordinateCalculator {
     caseSensitive: false,
   );
 
-  /// Hilbert-Kurve: Zustand -> Quadrant (i*2 + j) -> (Position, Folgezustand).
-  /// Die Zustände 0..3 entsprechen 'a'..'d' im JavaScript-Original.
+  /// Hilbert curve: state -> quadrant (i*2 + j) -> (position, next state).
+  /// States 0..3 correspond to 'a'..'d' in the JavaScript original.
   static const List<List<(int, int)>> _hilbert = [
     [(0, 3), (1, 0), (3, 1), (2, 0)],
     [(2, 1), (1, 1), (3, 0), (0, 2)],
@@ -48,7 +48,7 @@ abstract final class CellCoordinateCalculator {
     [(0, 0), (3, 2), (1, 3), (2, 3)],
   ];
 
-  /// Prüft, ob [name] ein gültiger S2 Level 6 Zellenname ist.
+  /// Checks whether [name] is a valid S2 level 6 cell name.
   static bool isValidName(String name) {
     try {
       locationFromName(name);
@@ -58,18 +58,17 @@ abstract final class CellCoordinateCalculator {
     }
   }
 
-  /// Liefert den Mittelpunkt der Zelle [name].
+  /// Returns the center point of cell [name].
   ///
-  /// Bindestriche, Leerzeichen, führende Nullen und Groß-/Kleinschreibung sind
-  /// egal. Fehlen Face bzw. Face und Nummer (z. B. "ALPHA-07"), werden sie aus
-  /// [reference] übernommen (im Plugin ist das die Kartenmitte).
+  /// Hyphens, spaces, leading zeros, and casing are ignored.
+  /// If the face, or both face and number (e.g., "ALPHA-07"), are missing, they
+  /// are inherited from [reference] (in the plugin, this is the center of the map).
   ///
-  /// Wirft eine [FormatException] bei ungültigem Namen, bei fehlender
-  /// [reference] trotz unvollständigem Namen und bei Namen ohne letzte Nummer
-  /// (das wäre eine Gruppe aus 16 Zellen, keine einzelne Zelle).
+  /// Throws a [FormatException] on invalid names, missing [reference]
+  /// despite an incomplete name, and names without a final number
+  /// (which would be a group of 16 cells, not a single cell).
   ///
-  /// Wirft einen [ArgumentError], wenn [reference] benötigt wird, aber
-  /// ungültig ist.
+  /// Throws an [ArgumentError] if [reference] is required but invalid.
   static GeoLocation locationFromName(String name, {GeoLocation? reference}) {
     final match = _nameRegExp.firstMatch(name.replaceAll(RegExp(r'\s+'), ''));
     if (match == null) {
@@ -99,17 +98,17 @@ abstract final class CellCoordinateCalculator {
     final face = faceNames.indexOf(faceName);
     var i = int.parse(regionText) - 1;
     var j = codeWords.indexOf(codeWord);
-    // Bei ungeraden Faces sind Nummer und Codewort vertauscht.
+    // For odd faces, number and code word are swapped.
     if (face.isOdd) (i, j) = (j, i);
 
-    // Hilbert-Zustand nach den ersten 4 Ebenen bestimmen ...
+    // Determine Hilbert state after the first 4 levels ...
     var state = face.isOdd ? 3 : 0;
     for (var bit = 3; bit >= 0; bit--) {
       final quad = ((i >> bit) & 1) * 2 + ((j >> bit) & 1);
       state = _hilbert[state][quad].$2;
     }
 
-    // ... und die letzten 2 Ebenen aus der Nummer (0..15) rückwärts auflösen.
+    // ... and resolve the last 2 levels from the number (0..15) in reverse.
     final number = int.parse(numberText);
     for (final position in [number ~/ 4, number % 4]) {
       final quad = _hilbert[state].indexWhere((e) => e.$1 == position);
@@ -118,16 +117,16 @@ abstract final class CellCoordinateCalculator {
       state = _hilbert[state][quad].$2;
     }
 
-    // Mittelpunkt der Level-6-Zelle (64 x 64 Zellen pro Face).
+    // Center point of the level 6 cell (64 x 64 cells per face).
     final u = _stToUv((i + 0.5) / 64);
     final v = _stToUv((j + 0.5) / 64);
     return _xyzToLocation(_faceUvToXyz(face, u, v));
   }
 
-  /// Liefert den Namen der Scoring-Zelle, die [location] enthält.
+  /// Returns the name of the scoring cell containing [location].
   ///
-  /// Wirft einen [ArgumentError], wenn der Breitengrad nicht in -90..90 liegt
-  /// oder eine Koordinate nicht endlich ist.
+  /// Throws an [ArgumentError] if the latitude is not between -90 and 90
+  /// or if any coordinate is not finite.
   static String nameFromLocation(GeoLocation location) {
     if (!location.lat.isFinite ||
         !location.lng.isFinite ||

@@ -3,8 +3,7 @@ import 'dart:convert';
 import '../../score/domain/cell_score.dart';
 import '../../score/domain/faction.dart';
 
-/// Versionierter JSON-Vertrag zwischen Flutter und den nativen Widgets
-/// (Meilensteine 6 und 7).
+/// Versioned JSON contract between Flutter and native widgets.
 class WidgetSnapshot {
   const WidgetSnapshot({
     required this.cellName,
@@ -16,18 +15,18 @@ class WidgetSnapshot {
   });
 
   factory WidgetSnapshot.fromCellScore(CellScore score) => WidgetSnapshot(
-        cellName: score.cell.name,
-        cycleId: score.cycle.id,
-        reported: score.reported,
-        history: [
-          for (final c in score.checkpoints)
-            [c.checkpoint, c.enlightened, c.resistance],
-        ],
-        updatedAt: score.updatedAt.toUtc(),
-        isDemo: score.cell.isDemo,
-      );
+    cellName: score.cell.name,
+    cycleId: score.cycle.id,
+    reported: score.reported,
+    history: [
+      for (final c in score.checkpoints)
+        [c.checkpoint, c.enlightened, c.resistance],
+    ],
+    updatedAt: score.updatedAt.toUtc(),
+    isDemo: score.cell.isDemo,
+  );
 
-  /// Wirft [FormatException] bei unbekannter Version oder falschem Aufbau.
+  /// Throws [FormatException] on unknown version or incorrect structure.
   factory WidgetSnapshot.decode(String source) {
     final json = jsonDecode(source);
     if (json is! Map<String, dynamic> ||
@@ -66,23 +65,23 @@ class WidgetSnapshot {
   final int cycleId;
   final FactionScore? reported;
 
-  /// Zeilen `[checkpoint, enl, res]`, nur für vorhandene Checkpoints.
+  /// Rows `[checkpoint, enl, res]`, only for existing checkpoints.
   final List<List<int>> history;
   final DateTime updatedAt;
   final bool isDemo;
 
   String encode() => jsonEncode({
-        'schemaVersion': schemaVersion,
-        'cellName': cellName,
-        'cycleId': cycleId,
-        'enlightened': reported?.enlightened,
-        'resistance': reported?.resistance,
-        'difference': reported?.difference,
-        'leader': reported?.leader?.label,
-        'history': history,
-        'updatedAt': updatedAt.toIso8601String(),
-        'isDemo': isDemo,
-      });
+    'schemaVersion': schemaVersion,
+    'cellName': cellName,
+    'cycleId': cycleId,
+    'enlightened': reported?.enlightened,
+    'resistance': reported?.resistance,
+    'difference': reported?.difference,
+    'leader': reported?.leader?.label,
+    'history': history,
+    'updatedAt': updatedAt.toIso8601String(),
+    'isDemo': isDemo,
+  });
 
   static List<int> _row(Object? row) {
     if (row is List && row.length == 3 && row.every((v) => v is int)) {

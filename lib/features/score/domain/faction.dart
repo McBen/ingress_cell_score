@@ -7,7 +7,7 @@ enum Faction {
   final String label;
 }
 
-/// Ein Wertepaar beider Fraktionen.
+/// A score pair for both factions.
 class FactionScore {
   FactionScore({required this.enlightened, required this.resistance}) {
     if (enlightened < 0) {
@@ -21,10 +21,10 @@ class FactionScore {
   final int enlightened;
   final int resistance;
 
-  /// Positiv: ENL vorn. Negativ: RES vorn.
+  /// Positive: ENL ahead. Negative: RES ahead.
   int get difference => enlightened - resistance;
 
-  /// `null` bei Gleichstand.
+  /// `null` in case of a tie.
   Faction? get leader {
     if (difference == 0) {
       return null;

@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/score/domain/faction.dart';
 
-/// Farbpalette eines Themes. Dark und Light sind bewusst getrennt entworfen
-/// (das helle Theme ist keine invertierte Variante des dunklen).
+/// Color palette of a theme. Dark and light themes are purposely designed separately
+/// (the light theme is not an inverted variant of the dark one).
 class AppPalette {
   const AppPalette({
     required this.background,
@@ -21,16 +21,16 @@ class AppPalette {
   });
 
   final Color background;
-  final Color surface; // Karten
-  final Color surfaceHigh; // Dialoge, Menüs
-  final Color surfaceHighest; // Tooltips, Chips
+  final Color surface; // Cards
+  final Color surfaceHigh; // Dialogs, menus
+  final Color surfaceHighest; // Tooltips, chips
   final Color outline;
   final Color muted;
   final Color text;
   final Color onPrimary;
   final Color resistance;
   final Color enlightened;
-  final Color machina; // zurzeit ungenutzt (dient als Fehlerfarbe)
+  final Color machina; // currently unused (serves as error color)
   final Color warning;
 
   static const dark = AppPalette(
@@ -60,7 +60,7 @@ class AppPalette {
     resistance: Color(0xFF1676D2),
     enlightened: Color(0xFF16834C),
     machina: Color(0xFFD92D3F),
-    warning: Color(0xFFB45309), // dunkleres Amber: auf Hell lesbar
+    warning: Color(0xFFB45309), // darker amber: readable on light backgrounds
   );
 
   static AppPalette of(BuildContext context) =>
@@ -68,8 +68,8 @@ class AppPalette {
 }
 
 abstract final class AppColors {
-  // Dark-Werte, nur noch für Stellen ohne BuildContext (const). Wo ein
-  // Context vorhanden ist, bitte faction()/warningOf() bzw. AppPalette.of.
+  // Dark values, kept only for places without BuildContext (const). Where a
+  // context is available, please use faction()/warningOf() or AppPalette.of.
   static const enlightened = Color(0xFF26B66D);
   static const resistance = Color(0xFF48A9FF);
   static const machina = Color(0xFFEF4444);
@@ -79,7 +79,7 @@ abstract final class AppColors {
   static Color of(Faction faction) =>
       faction == Faction.enlightened ? enlightened : resistance;
 
-  /// Fraktionsfarbe passend zum aktuellen Theme (hell/dunkel).
+  /// Faction color matching the current theme (light/dark).
   static Color faction(BuildContext context, Faction faction) {
     final p = AppPalette.of(context);
     return faction == Faction.enlightened ? p.enlightened : p.resistance;

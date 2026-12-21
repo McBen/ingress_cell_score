@@ -21,7 +21,7 @@ class IntelSessionStorage {
       key: _keyCreatedAt,
       value: session.createdAt.toIso8601String(),
     );
-    // Nur der Zeitpunkt, nie Sitzungs-ID oder Token.
+    // Only the timestamp, never the session ID or token.
     AppLog.write('intel-login', 'Anmeldung gespeichert');
   }
 

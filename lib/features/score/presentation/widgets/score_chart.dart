@@ -10,7 +10,7 @@ import '../../domain/cycle.dart';
 import '../../domain/faction.dart';
 import 'chart_scale.dart';
 
-/// Verlauf beider Fraktionen über Checkpoint 1 bis 35.
+/// Progression of both factions over checkpoints 1 to 35.
 class ScoreChart extends StatelessWidget {
   const ScoreChart({required this.score, super.key});
 
@@ -208,7 +208,7 @@ class ScoreChart extends StatelessWidget {
   LineTouchData _touch(BuildContext context, Color bgColor) {
     return LineTouchData(
       getTouchedSpotIndicator: (barData, spotIndexes) {
-        // Trendlinien sind die gestrichelten: keine Hilfslinie, kein Punkt
+        // Trend lines are the dashed ones: no guide line, no point
         if (barData.dashArray != null) {
           return List.filled(spotIndexes.length, null);
         }
@@ -223,7 +223,7 @@ class ScoreChart extends StatelessWidget {
         getTooltipItems: (spots) {
           var isFirst = true;
           return spots.map((spot) {
-            // Trendlinien (2 und 3) ausblenden, aber nicht aus der Liste entfernen
+            // Hide trend lines (2 and 3), but do not remove them from the list
             if (spot.barIndex > 1) return null;
 
             final item = _tooltipItem(context, spot, isFirst: isFirst);
@@ -254,11 +254,11 @@ class ScoreChart extends StatelessWidget {
     );
   }
 
-  /// Veränderung zum vorherigen Checkpoint.
+  /// Change from the previous checkpoint.
   String _delta(Faction faction, int cp, int value) {
-    if (cp == 1) return ''; // kein Vorgänger
+    if (cp == 1) return ''; // no predecessor
 
-    // Index 0 entspricht CP 1, der Vorgänger liegt also bei cp - 2.
+    // Index 0 corresponds to CP 1, so the predecessor is at cp - 2.
     final diff = value - score.series(faction)[cp - 2]!.round();
     final sign = diff > 0 ? '+' : (diff < 0 ? '−' : '±');
     return ' ($sign${formatScore(diff.abs())})';

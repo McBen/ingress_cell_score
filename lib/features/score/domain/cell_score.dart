@@ -3,7 +3,7 @@ import 'cycle.dart';
 import 'faction.dart';
 import 'score_checkpoint.dart';
 
-/// Stand einer Cell in einem Cycle.
+/// State of a cell in a cycle.
 class CellScore {
   CellScore({
     required this.cell,
@@ -16,14 +16,14 @@ class CellScore {
   final Cell cell;
   final Cycle cycle;
 
-  /// Aufsteigend sortiert, ohne Duplikate. Fehlende Checkpoints fehlen
-  /// einfach; sie werden nie durch 0 ersetzt.
+  /// Sorted ascending, without duplicates. Missing checkpoints are simply
+  /// absent; they are never replaced by 0.
   final List<ScoreCheckpoint> checkpoints;
 
-  /// Der von der Quelle gemeldete Gesamtstand (`gameScore` bei Intel).
+  /// The total score reported by the source (`gameScore` in Intel).
   ///
-  /// Wird bewusst nicht aus [checkpoints] nachgerechnet: Wie der Server
-  /// Lücken behandelt, ist nicht verifiziert.
+  /// Intentionally not recalculated from [checkpoints]: how the server
+  /// handles gaps is not verified.
   final FactionScore? reported;
 
   final DateTime updatedAt;
@@ -31,7 +31,7 @@ class CellScore {
   ScoreCheckpoint? get latestCheckpoint =>
       checkpoints.isEmpty ? null : checkpoints.last;
 
-  /// Werte für Checkpoint 1 bis 35; `null` steht für "nicht vorhanden".
+  /// Values for checkpoints 1 to 35; `null` stands for "not available".
   List<int?> series(Faction faction) {
     final values = List<int?>.filled(Cycle.checkpointCount, null);
     for (final c in checkpoints) {
@@ -40,8 +40,8 @@ class CellScore {
     return values;
   }
 
-  /// Bei doppelten Nummern gewinnt der neuere (bei Gleichstand der spätere)
-  /// Eintrag.
+  /// In case of duplicate numbers, the newer entry wins (or the later one
+  /// on a tie).
   static List<ScoreCheckpoint> _normalize(Iterable<ScoreCheckpoint> input) {
     final byNumber = <int, ScoreCheckpoint>{};
     for (final c in input) {

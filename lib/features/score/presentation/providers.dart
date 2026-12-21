@@ -50,7 +50,7 @@ final scoreRepositoryProvider = FutureProvider<ScoreRepository>((ref) async {
   return repository;
 });
 
-/// `null` bedeutet: neuester gespeicherter Cycle.
+/// `null` means: newest saved cycle.
 class SelectedCycleId extends Notifier<int?> {
   @override
   int? build() => null;
@@ -74,7 +74,7 @@ class DashboardData {
   final CellScore? score;
 }
 
-/// Liest ausschließlich lokal; funktioniert damit auch offline.
+/// Reads exclusively local; thus works offline as well.
 final dashboardProvider = FutureProvider<DashboardData?>((ref) async {
   final wantedId = ref.watch(selectedCycleIdProvider);
   final repository = await ref.watch(scoreRepositoryProvider.future);

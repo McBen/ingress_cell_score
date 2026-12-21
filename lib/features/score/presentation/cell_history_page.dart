@@ -29,7 +29,7 @@ class _CellHistoryPageState extends ConsumerState<CellHistoryPage> {
   bool _isLoading = true;
   bool _busy = false;
 
-  /// Importdateien sind klein (einige hundert KB); alles darüber ist falsch.
+  /// Import files are small (a few hundred KB); anything larger is invalid.
   static const _maxImportBytes = 20 * 1024 * 1024;
 
   @override
@@ -45,7 +45,7 @@ class _CellHistoryPageState extends ConsumerState<CellHistoryPage> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
-  /// Speichert alle Cycles der ausgewählten Cell als JSON-Datei.
+  /// Saves all cycles of the selected cell as a JSON file.
   Future<void> _export() async {
     setState(() => _busy = true);
     try {
@@ -83,8 +83,8 @@ class _CellHistoryPageState extends ConsumerState<CellHistoryPage> {
     }
   }
 
-  /// Liest eine Exportdatei und führt sie nach Rückfrage mit den lokalen
-  /// Daten der ausgewählten Cell zusammen.
+  /// Reads an export file and merges it with the local data of the selected
+  /// cell after prompting the user.
   Future<void> _import() async {
     setState(() => _busy = true);
     try {

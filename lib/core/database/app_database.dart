@@ -4,8 +4,8 @@ import 'schema.dart';
 
 const databaseFileName = 'ingress_cell_score.db';
 
-/// [factory] wird injiziert, damit Tests dieselbe Datenbank mit
-/// `sqflite_common_ffi` auf dem Entwicklungsrechner öffnen können.
+/// [factory] is injected so tests can open the same database using
+/// `sqflite_common_ffi` on the development machine.
 Future<Database> openAppDatabase(
   DatabaseFactory factory,
   String path, {
