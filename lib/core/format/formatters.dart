@@ -1,32 +1,38 @@
-/// Kleine Formatierer, damit für M1 kein `intl` nötig ist.
+/// Kleine Formatierer. Tausendertrenner und Dezimalzeichen richten sich nach
+/// der Sprache (de: 1.234.567 / 1,5k, en: 1,234,567 / 1.5k).
 library;
 
-/// 1234567 -> "1.234.567"
-String formatScore(int value) {
-  final digits = value.abs().toString();
-  final buffer = StringBuffer(value < 0 ? '-' : '');
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) {
-      buffer.write('.');
-    }
-    buffer.write(digits[i]);
+import 'dart:ui' show PlatformDispatcher;
+
+import 'package:intl/intl.dart';
+
+/// Aktuelle Sprache: die von der App gesetzte (Intl.defaultLocale), sonst die
+/// des Systems. Unbekannte Sprachen fallen auf Englisch zurück.
+String _locale() =>
+    Intl.defaultLocale ?? PlatformDispatcher.instance.locale.toLanguageTag();
+
+NumberFormat _numberFormat({int maxFractionDigits = 0}) {
+  NumberFormat build(String locale) => NumberFormat.decimalPattern(locale)
+    ..maximumFractionDigits = maxFractionDigits
+    ..minimumFractionDigits = 0;
+  try {
+    return build(Intl.canonicalizedLocale(_locale()));
+  } catch (_) {
+    return build('en_US');
   }
-  return buffer.toString();
 }
 
-/// Kurzform für Achsenbeschriftungen: 950, 12k, 1,5k, 2,5M.
-String formatCompact(num value) {
-  String short(num v) {
-    final text = v.toStringAsFixed(1);
-    return (text.endsWith('.0') ? text.substring(0, text.length - 2) : text)
-        .replaceAll('.', ',');
-  }
+/// 1234567 -> "1.234.567" (de) / "1,234,567" (en)
+String formatScore(int value) => _numberFormat().format(value);
 
+/// Kurzform für Achsenbeschriftungen: 950, 12k, 1,5k, 2,5M (de) / 1.5k (en).
+String formatCompact(num value) {
+  final nf = _numberFormat(maxFractionDigits: 1);
   if (value.abs() >= 1000000) {
-    return '${short(value / 1000000)}M';
+    return '${nf.format(value / 1000000)}M';
   }
   if (value.abs() >= 1000) {
-    return '${short(value / 1000)}k';
+    return '${nf.format(value / 1000)}k';
   }
   return value.round().toString();
 }

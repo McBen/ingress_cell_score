@@ -22,6 +22,7 @@ import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.NumberFormat
 import java.util.Locale
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -137,11 +138,22 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
         // Day/night colors live in res/values(-night)/colors.xml
 
         /** 123456 -> "123k", 1234567 -> "1.2M" */
-        private fun formatCompact(n: Int): String = when {
-            n >= 1_000_000 -> String.format(Locale.getDefault(), "%.1fM", n / 1_000_000.0)
-            n >= 1_000 -> "${n / 1_000}k"
-            else -> n.toString()
+        private fun formatCompact(n: Int): String {
+            val nf = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+                maximumFractionDigits = 1
+                minimumFractionDigits = 0
+            }
+            return when {
+                n >= 1_000_000 -> nf.format(n / 1_000_000.0) + "M"
+                n >= 10_000 -> (n / 1_000).toString() + "k" // 123k
+                n >= 1_000 -> nf.format(n / 1_000.0) + "k" // 1.5k
+                else -> n.toString()
+            }
         }
+
+        /** Thousands separators of the current language: 1.234.567 (de) / 1,234,567 (en) */
+        private fun formatGrouped(n: Long): String =
+            NumberFormat.getIntegerInstance(Locale.getDefault()).format(n)
 
         /**
          * Minimal chart: ENL and RES lines only, transparent background, no axes.
@@ -154,7 +166,10 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             strokePx: Float,
             enlColor: Int,
             resColor: Int,
-            gridColor: Int = 0
+            gridColor: Int = 0,
+            dotRadiusPx: Float = 0f,
+            lastDotRadiusPx: Float = 0f,
+            ringColor: Int = 0
         ): Bitmap? {
             val n = history.length()
             if (n < 2) return null
@@ -177,7 +192,9 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             val canvas = Canvas(bitmap)
 
             // The line stays 6% away from the top and bottom edge
-            val pad = strokePx + heightPx * 0.06f
+            val pad = maxOf(strokePx, lastDotRadiusPx + strokePx) + heightPx * 0.06f
+            // Keep the last dot inside the bitmap on the right as well
+            val padX = maxOf(strokePx, lastDotRadiusPx + strokePx)
 
             if (gridColor != 0) {
                 val gridPaint = Paint().apply {
@@ -194,7 +211,7 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                     val row = history.optJSONArray(i) ?: continue
                     val v = row.optLong(col, -1)
                     if (v < 0) continue
-                    val x = i / (CHECKPOINT_COUNT - 1f) * widthPx
+                    val x = padX + i / (CHECKPOINT_COUNT - 1f) * (widthPx - 2 * padX)
                     val y = heightPx - pad - (v - min) / range * (heightPx - 2 * pad)
                     if (!started) {
                         path.moveTo(x, y)
@@ -211,6 +228,37 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                     this.color = color
                 }
                 canvas.drawPath(path, paint)
+
+                // Node markers like the chart in the app: small dots, a larger one with a
+                // ring (background color) on the latest value
+                if (dotRadiusPx > 0f) {
+                    val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        style = Paint.Style.FILL
+                        this.color = color
+                    }
+                    var lastX = 0f
+                    var lastY = 0f
+                    var any = false
+                    for (i in 0 until n) {
+                        val row = history.optJSONArray(i) ?: continue
+                        val v = row.optLong(col, -1)
+                        if (v < 0) continue
+                        lastX = padX + i / (CHECKPOINT_COUNT - 1f) * (widthPx - 2 * padX)
+                        lastY = heightPx - pad - (v - min) / range * (heightPx - 2 * pad)
+                        any = true
+                        if (i < n - 1) canvas.drawCircle(lastX, lastY, dotRadiusPx, dotPaint)
+                    }
+                    if (any) {
+                        if (ringColor != 0) {
+                            val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                style = Paint.Style.FILL
+                                this.color = ringColor
+                            }
+                            canvas.drawCircle(lastX, lastY, lastDotRadiusPx + strokePx, ring)
+                        }
+                        canvas.drawCircle(lastX, lastY, lastDotRadiusPx, dotPaint)
+                    }
+                }
             }
 
             drawSeries(1, enlColor)
@@ -249,6 +297,7 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             val colMuted = context.getColor(R.color.cs_muted)
             val colCellName = context.getColor(R.color.cs_cellname)
             val colText = context.getColor(R.color.cs_text)
+            val colWidgetBg = context.getColor(R.color.cs_widget_bg)
             val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
             val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
 
@@ -352,9 +401,9 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                     val diff = json.optInt("difference", 0)
                     enlValue = enl
                     resValue = res
-                    if (enl >= 0) enlScore = enl.toString()
-                    if (res >= 0) resScore = res.toString()
-                    diffStr = if (diff > 0) "ENL +$diff" else if (diff < 0) "RES +${-diff}" else "Gleichstand"
+                    if (enl >= 0) enlScore = formatGrouped(enl.toLong())
+                    if (res >= 0) resScore = formatGrouped(res.toLong())
+                    diffStr = if (diff > 0) "ENL +${formatGrouped(diff.toLong())}" else if (diff < 0) "RES +${formatGrouped(-diff.toLong())}" else "Gleichstand"
                     isDemo = json.optBoolean("isDemo", false)
                     leadText = when {
                         diff > 0 -> "ENL +${formatCompact(diff)}"
@@ -501,9 +550,13 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                         history,
                         px(chartWidthDp),
                         px(chartHeightDp),
-                        1.5f * density,
+                        1f * density,
                         colEnl,
-                        colRes
+                        colRes,
+                        // Dots only if there is room between the 35 points
+                        dotRadiusPx = if (chartWidthDp / (CHECKPOINT_COUNT - 1) >= 3.5f) 0.9f * density else 0f,
+                        lastDotRadiusPx = 2f * density,
+                        ringColor = colWidgetBg
                     )
                 } else null
                 if (spark != null) {
@@ -527,10 +580,13 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
                         history,
                         px(chartWidthDp),
                         px(chartHeightDp),
-                        2f * density,
+                        1.25f * density,
                         colEnl,
                         colRes,
-                        gridColor = (colMuted and 0x00FFFFFF) or 0x55000000
+                        gridColor = (colMuted and 0x00FFFFFF) or 0x55000000,
+                        dotRadiusPx = 1.6f * density,
+                        lastDotRadiusPx = 3.2f * density,
+                        ringColor = colWidgetBg
                     )
                 } else null
                 if (spark != null) {
