@@ -31,6 +31,7 @@ class DashboardPage extends ConsumerStatefulWidget {
 class _DashboardPageState extends ConsumerState<DashboardPage> {
   ScoreUpdateScheduler? _scheduler;
   Timer? _cycleTimer;
+  bool _captureCycleEnd = false;
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -45,6 +46,14 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       onSessionExpired: _onSessionExpired,
     );
     _scheduler?.start();
+
+    // Option "capture cycle end": load its state and let the native side
+    // re-plan its alarm (e.g. after an app update) to be safe.
+    WidgetSyncService.loadCaptureCycleEnd().then((enabled) {
+      if (!mounted) return;
+      setState(() => _captureCycleEnd = enabled);
+      if (enabled) WidgetSyncService.scheduleFinalFetch();
+    });
 
     // The home screen always shows the current cycle; older cycles are chosen
     // via history and apply only until returning to the app or until the cycle changes.
@@ -211,6 +220,25 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     }
   }
 
+  /// Option: one extra request at a random time in the last 5 hours of every
+  /// cycle (also while the app is closed and the device is locked), so that
+  /// the timeline is complete at the end of a cycle.
+  Future<void> _toggleCaptureCycleEnd() async {
+    final enabled = !_captureCycleEnd;
+    setState(() => _captureCycleEnd = enabled);
+    await WidgetSyncService.saveCaptureCycleEnd(enabled);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          enabled
+              ? context.l10n.captureCycleEndEnabled
+              : context.l10n.captureCycleEndDisabled,
+        ),
+      ),
+    );
+  }
+
   void _showAbout() {
     showDialog<void>(
       context: context,
@@ -275,6 +303,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   _loginToIntel();
                 case _MenuAction.widgetOpacity:
                   _showWidgetOpacity();
+                case _MenuAction.captureCycleEnd:
+                  _toggleCaptureCycleEnd();
                 case _MenuAction.exportLog:
                   _exportLog();
                 case _MenuAction.about:
@@ -289,6 +319,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               PopupMenuItem(
                 value: _MenuAction.widgetOpacity,
                 child: Text(context.l10n.widgetTransparency),
+              ),
+              CheckedPopupMenuItem(
+                value: _MenuAction.captureCycleEnd,
+                checked: _captureCycleEnd,
+                child: Text(context.l10n.captureCycleEnd),
               ),
               PopupMenuItem(
                 value: _MenuAction.exportLog,
@@ -384,7 +419,13 @@ class _DashboardContent extends ConsumerWidget {
   }
 }
 
-enum _MenuAction { intelLogin, widgetOpacity, exportLog, about }
+enum _MenuAction {
+  intelLogin,
+  widgetOpacity,
+  captureCycleEnd,
+  exportLog,
+  about,
+}
 
 /// Opens the Intel login and stores the new session. Returns `true` if the
 /// user logged in.

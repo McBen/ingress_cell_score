@@ -188,6 +188,23 @@ class ScoreUpdateScheduler with WidgetsBindingObserver {
   /// unlocked. Throws on errors; the native side retries with a back-off.
   Future<void> refreshOnce() => _fetchDue(mayRequest: () => true);
 
+  /// The extra request in the last 5 hours of a cycle (option "Cycle-Abschluss
+  /// sichern"). Same rule as always: only cells older than the current
+  /// checkpoint are fetched. Marks the cycle as done, also when Intel wants a
+  /// new login (retrying would not help); other errors are rethrown so that the
+  /// native side tries again.
+  Future<void> refreshFinal() async {
+    final cycleId = Cycle.containing(DateTime.now()).id;
+    try {
+      await _fetchDue(mayRequest: () => true);
+    } on IntelSessionExpiredException {
+      // fall through: done for this cycle
+    } on IntelClientOutdatedException {
+      // same
+    }
+    await WidgetSyncService.markFinalFetchDone(cycleId);
+  }
+
   /// Fetches every cell whose last refresh is older than the current
   /// checkpoint, then syncs the widgets. Marks the checkpoint as handled
   /// ([WidgetSyncService.markRefreshed]) once nothing is left to do, so the

@@ -14,6 +14,45 @@ class WidgetSyncService {
 
   static const appVisibleKey = 'app_visible_until';
 
+  /// Option "Cycle-Abschluss sichern": one extra request at a random time in
+  /// the last 5 hours of every cycle (see WidgetRefresh.kt), also while the
+  /// app is closed and the device locked.
+  static const captureCycleEndKey = 'capture_cycle_end';
+  static const finalDoneKey = 'final_fetch_done_cycle';
+
+  static Future<bool> loadCaptureCycleEnd() async {
+    try {
+      return await HomeWidget.getWidgetData<String>(captureCycleEndKey) == '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> saveCaptureCycleEnd(bool enabled) async {
+    try {
+      await HomeWidget.saveWidgetData<String>(
+        captureCycleEndKey,
+        enabled ? '1' : '0',
+      );
+    } catch (_) {}
+    await scheduleFinalFetch();
+  }
+
+  /// Asks the native side to (re)plan or cancel its alarm. The receiver
+  /// treats this "update" broadcast as a request to call ensureFinalScheduled.
+  static Future<void> scheduleFinalFetch() async {
+    try {
+      await HomeWidget.updateWidget(androidName: 'WidgetRefreshReceiver');
+    } catch (_) {}
+  }
+
+  /// Written by the background refresh when the extra request is finished.
+  static Future<void> markFinalFetchDone(int cycleId) async {
+    try {
+      await HomeWidget.saveWidgetData<String>(finalDoneKey, '$cycleId');
+    } catch (_) {}
+  }
+
   /// Background opacity of all widgets in percent (String, read by the provider).
   static const opacityKey = 'widget_opacity';
   static const defaultOpacity = 85;

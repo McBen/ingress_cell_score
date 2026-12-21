@@ -12,7 +12,7 @@ class Cycle {
 
   /// Associates a fetched score history with a cycle.
   ///
-  /// Right after a cycle transition, the old history may still be delivered.
+  /// Right after a cycle transition, the old history may still be delivered. (not updated)
   /// If [highestCheckpoint] still lies in the future within the current cycle,
   /// the data belongs to the previous cycle. [clockTolerance] absorbs
   /// minor device clock discrepancies.

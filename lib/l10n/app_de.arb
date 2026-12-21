@@ -284,5 +284,8 @@
         "type": "String"
       }
     }
-  }
+  },
+    "captureCycleEndEnabled": "Aktiv: Je Cycle ein zusätzlicher Abruf zu einem zufälligen Zeitpunkt in den letzten 5 Stunden, auch bei gesperrtem Gerät.",
+    "captureCycleEndDisabled": "Cycle-Abschluss sichern ist aus.",
+    "captureCycleEnd": "Cycle-Abschluss sichern"
 }

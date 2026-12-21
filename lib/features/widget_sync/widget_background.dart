@@ -16,13 +16,19 @@ import '../score/presentation/providers.dart';
 /// Registered in `main()` via `HomeWidget.registerInteractivityCallback`.
 @pragma('vm:entry-point')
 Future<void> widgetBackgroundCallback(Uri? uri) async {
-  if (uri?.host != 'refresh') return;
+  final kind = uri?.host ?? '';
+  if (kind != 'refresh' && kind != 'finalfetch') return;
 
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
 
   AppLog.source = 'background';
-  AppLog.write('refresh', 'Hintergrund-Refresh gestartet');
+  AppLog.write(
+    kind,
+    kind == 'finalfetch'
+        ? 'Cycle-Abschluss-Abruf gestartet'
+        : 'Hintergrund-Refresh gestartet',
+  );
 
   final container = ProviderContainer(retry: (retryCount, error) => null);
   try {
@@ -32,13 +38,14 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
       sessionStorageProvider: () =>
           container.read(intelSessionStorageProvider).load(),
     );
-    await scheduler.refreshOnce();
-    AppLog.write('refresh', 'Hintergrund-Refresh beendet');
+    if (kind == 'finalfetch') {
+      await scheduler.refreshFinal();
+    } else {
+      await scheduler.refreshOnce();
+    }
+    AppLog.write(kind, 'Hintergrund-Abruf beendet');
   } catch (e) {
-    AppLog.write(
-      'refresh',
-      'Hintergrund-Refresh fehlgeschlagen: ${e.runtimeType}',
-    );
+    AppLog.write(kind, 'Hintergrund-Abruf fehlgeschlagen: ${e.runtimeType}');
     // The native side retries with a back-off, as long as the checkpoint is
     // not marked as refreshed.
     developer.log(

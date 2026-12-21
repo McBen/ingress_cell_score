@@ -287,5 +287,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "captureCycleEndEnabled": "Enabled: one extra request per cycle at a random time in the last 5 hours, even while the device is locked.",
+  "captureCycleEndDisabled": "Capture cycle end is off.",
+  "captureCycleEnd": "Capture cycle end"
 }

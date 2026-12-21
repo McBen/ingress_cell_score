@@ -32,6 +32,7 @@ import kotlin.random.Random
 object WidgetRefresh {
     private const val TAG = "WidgetRefresh"
     const val ACTION_TICK = "net.mcben.cellscore.action.REFRESH_TICK"
+    const val ACTION_FINAL_TICK = "net.mcben.cellscore.action.FINAL_TICK"
 
     private const val PREFS = "HomeWidgetPreferences"
     private const val KEY_REFRESHED = "last_refresh_ok_checkpoint" // String, written by Dart
@@ -40,6 +41,14 @@ object WidgetRefresh {
     private const val KEY_NEXT_TICK_BOOT = "refresh_next_tick_boot"
 
     private const val CHECKPOINT_MS = 5L * 3600L * 1000L
+    private const val CYCLE_MS = 35L * CHECKPOINT_MS
+
+    // Option "Cycle-Abschluss sichern" (all keys written by Dart as Strings, except the plan)
+    private const val KEY_FINAL_ENABLED = "capture_cycle_end" // "1" = on
+    private const val KEY_FINAL_DONE = "final_fetch_done_cycle" // cycle id, written by Dart
+    private const val KEY_FINAL_AT = "final_fetch_at" // planned time (Long)
+    private const val KEY_FINAL_CYCLE = "final_fetch_cycle" // cycle the plan is for (Long)
+    private const val FINAL_RETRY_MS = 10L * 60_000L
     private const val GRACE_MS = 15_000L // let the server publish the new checkpoint
     // Random extra delay so that not all users ask the server at the same second
     private const val JITTER_MS = 180_000L
@@ -114,6 +123,7 @@ object WidgetRefresh {
      * is pending while widgets exist, and removes it when the last widget is gone.
      */
     fun ensureScheduled(context: Context) {
+        ensureFinalScheduled(context) // independent of the widgets
         if (!hasWidgets(context)) {
             cancel(context)
             return
@@ -176,6 +186,91 @@ object WidgetRefresh {
         }
     }
 
+    // ---- Option "Cycle-Abschluss sichern" ----------------------------------------------
+    // One extra request at a random time in the last 5 hours of each cycle, independent of
+    // the checkpoint ticks, whether widgets exist, and whether the screen is on. The time
+    // is chosen once per cycle and kept (also across reboots).
+
+    private fun finalIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            1,
+            Intent(context, WidgetRefreshReceiver::class.java).setAction(ACTION_FINAL_TICK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    /** Waking, but inexact (no special permission): may be delayed a few minutes in Doze. */
+    private fun scheduleFinalAt(context: Context, atMs: Long) {
+        context.getSystemService(AlarmManager::class.java)
+            .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, finalIntent(context))
+        prefs(context).edit().putLong(KEY_FINAL_AT, atMs).apply()
+    }
+
+    /** Idempotent: plans (or cancels) the extra request. */
+    fun ensureFinalScheduled(context: Context) {
+        val p = prefs(context)
+        if (p.getString(KEY_FINAL_ENABLED, "0") != "1") {
+            context.getSystemService(AlarmManager::class.java).cancel(finalIntent(context))
+            p.edit().remove(KEY_FINAL_AT).remove(KEY_FINAL_CYCLE).apply()
+            return
+        }
+        val now = System.currentTimeMillis()
+        val done = p.getString(KEY_FINAL_DONE, null)?.toLongOrNull() ?: -1L
+        var cycle = now / CYCLE_MS
+        if (done >= cycle) cycle += 1 // this cycle is finished, plan the next one
+
+        val planned = p.getLong(KEY_FINAL_AT, 0L)
+        if (p.getLong(KEY_FINAL_CYCLE, -1L) == cycle && planned > 0L) {
+            scheduleFinalAt(context, maxOf(planned, now + 5_000L)) // keep the plan
+            return
+        }
+
+        val windowEnd = (cycle + 1) * CYCLE_MS
+        val windowStart = windowEnd - CHECKPOINT_MS
+        val lo = maxOf(windowStart + GRACE_MS, now + 5_000L)
+        val hi = windowEnd - 60_000L
+        val at = if (hi > lo) lo + Random.nextLong(hi - lo) else lo
+        p.edit().putLong(KEY_FINAL_CYCLE, cycle).apply()
+        scheduleFinalAt(context, at)
+        Log.d(TAG, "Cycle-end fetch planned for cycle $cycle at $at")
+    }
+
+    fun onFinalTick(context: Context) {
+        val p = prefs(context)
+        val now = System.currentTimeMillis()
+        val cycle = p.getLong(KEY_FINAL_CYCLE, -1L)
+        val done = p.getString(KEY_FINAL_DONE, null)?.toLongOrNull() ?: -1L
+        val windowEnd = (cycle + 1) * CYCLE_MS
+        val enabled = p.getString(KEY_FINAL_ENABLED, "0") == "1"
+
+        if (!enabled || cycle < 0 || done >= cycle || now >= windowEnd ||
+            now < windowEnd - CHECKPOINT_MS
+        ) {
+            ensureFinalScheduled(context) // nothing to do (any more): plan the next one
+            return
+        }
+
+        // The app is open and handles its own requests: look again a bit later
+        val appVisibleUntil = p.getString(KEY_APP_VISIBLE_UNTIL, null)?.toLongOrNull() ?: 0L
+        if (appVisibleUntil > now) {
+            scheduleFinalAt(context, minOf(now + 5 * RECHECK_MS, windowEnd - 30_000L).coerceAtLeast(now + 5_000L))
+            return
+        }
+
+        // Try again later in case this fails; Dart marks the cycle as done on success
+        val retryAt = now + FINAL_RETRY_MS + Random.nextLong(RETRY_JITTER_MS)
+        scheduleFinalAt(context, minOf(retryAt, windowEnd - 30_000L).coerceAtLeast(now + 5_000L))
+
+        try {
+            Log.d(TAG, "Cycle-end fetch: asking Dart to fetch")
+            HomeWidgetBackgroundIntent
+                .getBroadcast(context, Uri.parse("cellscore://finalfetch"))
+                .send()
+        } catch (e: PendingIntent.CanceledException) {
+            Log.e(TAG, "Could not start the cycle-end fetch", e)
+        }
+    }
+
     /** Re-render every widget through the providers' normal onUpdate path. */
     private fun redrawWidgets(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
@@ -193,8 +288,17 @@ object WidgetRefresh {
 
 class WidgetRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == WidgetRefresh.ACTION_TICK) {
-            WidgetRefresh.onTick(context)
+        when (intent.action) {
+            WidgetRefresh.ACTION_TICK -> WidgetRefresh.onTick(context)
+            WidgetRefresh.ACTION_FINAL_TICK -> WidgetRefresh.onFinalTick(context)
+            // Reboot / app update (alarms are gone), or the app changed the option
+            // (Dart sends an "update" broadcast to this receiver, see WidgetSyncService)
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            AppWidgetManager.ACTION_APPWIDGET_UPDATE -> {
+                WidgetRefresh.ensureFinalScheduled(context)
+                WidgetRefresh.ensureScheduled(context)
+            }
         }
     }
 }
