@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
@@ -11,6 +12,8 @@ import '../../../core/localization/localization_extension.dart';
 import '../../../core/logging/app_log.dart';
 import '../../auth/domain/intel_session.dart';
 import '../../auth/presentation/intel_login_page.dart';
+import '../../cells/domain/cell.dart';
+import '../../cells/domain/cell_coordinate_calculator.dart';
 import '../../cells/presentation/cell_input_dialog.dart';
 import '../../widget_sync/domain/widget_sync_service.dart';
 import '../domain/cell_score.dart';
@@ -32,6 +35,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   ScoreUpdateScheduler? _scheduler;
   Timer? _cycleTimer;
   bool _captureCycleEnd = false;
+  StreamSubscription<Uri?>? _widgetClicks;
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -46,6 +50,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       onSessionExpired: _onSessionExpired,
     );
     _scheduler?.start();
+
+    // A tap on a widget's chart opens the app with that widget's cell:
+    // cold start (launch uri) and already running app (click stream).
+    HomeWidget.initiallyLaunchedFromHomeWidget().then(_openCellFromWidget);
+    _widgetClicks = HomeWidget.widgetClicked.listen(_openCellFromWidget);
 
     // Option "capture cycle end": load its state and let the native side
     // re-plan its alarm (e.g. after an app update) to be safe.
@@ -116,6 +125,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   @override
   void dispose() {
     _scheduler?.stop();
+    _widgetClicks?.cancel();
     _cycleTimer?.cancel();
     _lifecycle.dispose();
     super.dispose();
@@ -132,6 +142,38 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       current.endsAt.difference(DateTime.now()) + const Duration(seconds: 1),
       _ensureCurrentCycle,
     );
+  }
+
+  /// Handles `cellscore://opencell?cell=<name>` from a widget tap: makes that
+  /// cell the app's selected cell and shows its current cycle.
+  Future<void> _openCellFromWidget(Uri? uri) async {
+    if (uri == null || uri.host != 'opencell' || !mounted) return;
+    final name = uri.queryParameters['cell']?.trim().toUpperCase();
+    if (name == null || !CellCoordinateCalculator.isValidName(name)) return;
+
+    final repository = await ref.read(scoreRepositoryProvider.future);
+    if (!mounted) return;
+
+    final current = await repository.selectedCell();
+    if (current?.id != name) {
+      final coords = CellCoordinateCalculator.locationFromName(name);
+      final cell = Cell(
+        id: name,
+        name: name,
+        latitude: coords.lat,
+        longitude: coords.lng,
+      );
+      await repository.saveCell(cell);
+      await repository.selectCell(cell.id);
+    }
+    if (!mounted) return;
+
+    // Back to the dashboard (e.g. if the history page was open) and show the
+    // current cycle of that cell.
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    ref.read(selectedCycleIdProvider.notifier).select(null);
+    ref.invalidate(dashboardProvider);
+    _ensureCurrentCycle();
   }
 
   /// Menu: log in to Intel again (e.g. after the session expired).

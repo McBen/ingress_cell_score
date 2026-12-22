@@ -11,6 +11,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.net.Uri
 import android.os.Bundle
 import android.text.Layout
 import android.text.SpannableStringBuilder
@@ -20,6 +21,7 @@ import android.text.style.ForegroundColorSpan
 import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
+import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.NumberFormat
@@ -657,6 +659,15 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_cell_name, pendingIntent)
             // 1-2 cells wide: the name is hidden, so the lead text opens the cell picker
             if (nameHidden) views.setOnClickPendingIntent(R.id.widget_diff, pendingIntent)
+
+            // A tap on the chart opens the app with the cell this widget shows. The Dart side
+            // reads the uri (HomeWidget.widgetClicked / initiallyLaunchedFromHomeWidget).
+            val openCell = HomeWidgetLaunchIntent.getActivity(
+                context,
+                MainActivity::class.java,
+                Uri.parse("cellscore://opencell?cell=" + Uri.encode(specificCellId ?: globalCellId))
+            )
+            views.setOnClickPendingIntent(R.id.widget_chart_image, openCell)
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
