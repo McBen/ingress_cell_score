@@ -39,6 +39,26 @@ class WidgetSyncService {
     await scheduleFinalFetch();
   }
 
+  static const chartClickKey = 'widget_chart_click';
+
+  static Future<bool> loadChartClick() async {
+    try {
+      return await HomeWidget.getWidgetData<String>(chartClickKey) != '0';
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<void> saveChartClick(bool enabled) async {
+    try {
+      await HomeWidget.saveWidgetData<String>(
+        chartClickKey,
+        enabled ? '1' : '0',
+      );
+      await HomeWidget.updateWidget(androidName: 'CellScoreWidgetProvider');
+    } catch (_) {}
+  }
+
   static Future<void> saveLocalizedLabels(AppLocalizations l10n) async {
     try {
       await HomeWidget.saveWidgetData<String>(

@@ -21,9 +21,7 @@ import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
 import '../domain/score_update_scheduler.dart';
 import 'cell_history_page.dart';
-import 'checkpoint_table_page.dart';
 import 'checkpoint_times_page.dart';
-import 'lead_stats_page.dart';
 import 'providers.dart';
 import 'widgets/score_chart.dart';
 import 'widgets/score_summary.dart';
@@ -39,6 +37,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   ScoreUpdateScheduler? _scheduler;
   Timer? _cycleTimer;
   bool _captureCycleEnd = false;
+  bool _chartClick = true;
   StreamSubscription<Uri?>? _widgetClicks;
   late final AppLifecycleListener _lifecycle;
 
@@ -66,6 +65,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       if (!mounted) return;
       setState(() => _captureCycleEnd = enabled);
       if (enabled) WidgetSyncService.scheduleFinalFetch();
+    });
+
+    WidgetSyncService.loadChartClick().then((enabled) {
+      if (!mounted) return;
+      setState(() => _chartClick = enabled);
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -220,72 +224,87 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     }
   }
 
-  /// Opacity of the widget background (all widgets). Depending on the background image,
-  /// a semi-transparent background is more readable than a fully transparent one,
-  /// therefore not below [WidgetSyncService.minOpacity].
-  Future<void> _showWidgetOpacity() async {
-    var value = (await WidgetSyncService.loadOpacity()).toDouble();
+  Future<void> _showSettingsDialog() async {
+    var opacityValue = (await WidgetSyncService.loadOpacity()).toDouble();
+    var captureEnd = _captureCycleEnd;
+    var chartClick = _chartClick;
     if (!mounted) return;
 
-    final confirmed = await showDialog<bool>(
+    await showDialog<void>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text(context.l10n.widgetTransparency),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(context.l10n.backgroundOpacity(value)),
-              Slider(
-                value: value,
-                min: WidgetSyncService.minOpacity.toDouble(),
-                max: 100,
-                divisions: (100 - WidgetSyncService.minOpacity) ~/ 5,
-                label: '${value.round()} %',
-                onChanged: (v) => setState(() => value = v),
-              ),
-              Text(
-                context.l10n.widgetOpacityExplanation,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+        builder: (context, setStateDialog) => AlertDialog(
+          title: Text(context.l10n.settings),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.l10n.widgetTransparency,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(context.l10n.backgroundOpacity(opacityValue)),
+                Slider(
+                  value: opacityValue,
+                  min: WidgetSyncService.minOpacity.toDouble(),
+                  max: 100,
+                  divisions: (100 - WidgetSyncService.minOpacity) ~/ 5,
+                  label: '${opacityValue.round()} %',
+                  onChanged: (v) => setStateDialog(() => opacityValue = v),
+                  onChangeEnd: (v) async {
+                    await WidgetSyncService.saveOpacity(v.round());
+                  },
+                ),
+                Text(
+                  context.l10n.widgetOpacityExplanation,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SwitchListTile(
+                  title: Text(context.l10n.captureCycleEnd),
+                  subtitle: Text(
+                    captureEnd
+                        ? context.l10n.captureCycleEndEnabled
+                        : context.l10n.captureCycleEndDisabled,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  value: captureEnd,
+                  contentPadding: EdgeInsets.zero,
+                  onChanged: (v) async {
+                    setStateDialog(() => captureEnd = v);
+                    setState(() => _captureCycleEnd = v);
+                    await WidgetSyncService.saveCaptureCycleEnd(v);
+                  },
+                ),
+                const SizedBox(height: 12),
+                SwitchListTile(
+                  title: Text(context.l10n.widgetChartClick),
+                  subtitle: Text(
+                    context.l10n.widgetChartClickSubtitle,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  value: chartClick,
+                  contentPadding: EdgeInsets.zero,
+                  onChanged: (v) async {
+                    setStateDialog(() => chartClick = v);
+                    setState(() => _chartClick = v);
+                    await WidgetSyncService.saveChartClick(v);
+                  },
+                ),
+              ],
+            ),
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(context.l10n.cancel),
-            ),
             FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(context.l10n.apply),
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(context.l10n.close),
             ),
           ],
-        ),
-      ),
-    );
-    if (confirmed == true) {
-      await WidgetSyncService.saveOpacity(value.round());
-    }
-  }
-
-  /// Option: one extra request at a random time in the last 5 hours of every
-  /// cycle (also while the app is closed and the device is locked), so that
-  /// the timeline is complete at the end of a cycle.
-  Future<void> _toggleCaptureCycleEnd() async {
-    final enabled = !_captureCycleEnd;
-    setState(() => _captureCycleEnd = enabled);
-    await WidgetSyncService.saveCaptureCycleEnd(enabled);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          enabled
-              ? context.l10n.captureCycleEndEnabled
-              : context.l10n.captureCycleEndDisabled,
         ),
       ),
     );
@@ -393,10 +412,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               switch (action) {
                 case _MenuAction.intelLogin:
                   _loginToIntel();
-                case _MenuAction.widgetOpacity:
-                  _showWidgetOpacity();
-                case _MenuAction.captureCycleEnd:
-                  _toggleCaptureCycleEnd();
+                case _MenuAction.settings:
+                  _showSettingsDialog();
                 case _MenuAction.exportLog:
                   _exportLog();
                 case _MenuAction.about:
@@ -409,13 +426,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 child: Text(context.l10n.intelLogin),
               ),
               PopupMenuItem(
-                value: _MenuAction.widgetOpacity,
-                child: Text(context.l10n.widgetTransparency),
-              ),
-              CheckedPopupMenuItem(
-                value: _MenuAction.captureCycleEnd,
-                checked: _captureCycleEnd,
-                child: Text(context.l10n.captureCycleEnd),
+                value: _MenuAction.settings,
+                child: Text(context.l10n.settings),
               ),
               PopupMenuItem(
                 value: _MenuAction.exportLog,
@@ -525,13 +537,7 @@ class _DashboardContent extends ConsumerWidget {
   }
 }
 
-enum _MenuAction {
-  intelLogin,
-  widgetOpacity,
-  captureCycleEnd,
-  exportLog,
-  about,
-}
+enum _MenuAction { intelLogin, settings, exportLog, about }
 
 /// Opens the Intel login and stores the new session. Returns `true` if the
 /// user logged in.

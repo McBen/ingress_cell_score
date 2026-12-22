@@ -662,12 +662,19 @@ class CellScoreWidgetProvider : AppWidgetProvider() {
 
             // A tap on the chart opens the app with the cell this widget shows. The Dart side
             // reads the uri (HomeWidget.widgetClicked / initiallyLaunchedFromHomeWidget).
-            val openCell = HomeWidgetLaunchIntent.getActivity(
-                context,
-                MainActivity::class.java,
-                Uri.parse("cellscore://opencell?cell=" + Uri.encode(specificCellId ?: globalCellId))
-            )
-            views.setOnClickPendingIntent(R.id.widget_chart_image, openCell)
+            val chartClickEnabled = prefs.getString("widget_chart_click", null)
+                ?: flutterPrefs.getString("flutter.widget_chart_click", null)
+                ?: "1"
+            if (chartClickEnabled != "0") {
+                val openCell = HomeWidgetLaunchIntent.getActivity(
+                    context,
+                    MainActivity::class.java,
+                    Uri.parse("cellscore://opencell?cell=" + Uri.encode(specificCellId ?: globalCellId))
+                )
+                views.setOnClickPendingIntent(R.id.widget_chart_image, openCell)
+            } else {
+                views.setOnClickPendingIntent(R.id.widget_chart_image, null)
+            }
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }

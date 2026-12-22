@@ -310,6 +310,9 @@
   "widgetDiffDefault": "Difference: -",
   "widgetOutdatedLabel": " (old)",
   "widgetCpFormat": "CP %d at %s (%s/35)",
+  "settings": "Settings",
+  "widgetChartClick": "Widget chart tap action",
+  "widgetChartClickSubtitle": "Tapping the chart opens the cell in the app",
 
 
     "linkCopied": "No browser found – link copied to clipboard",

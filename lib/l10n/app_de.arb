@@ -307,6 +307,9 @@
     "widgetDiffDefault": "Differenz: -",
     "widgetOutdatedLabel": " (alt)",
     "widgetCpFormat": "CP %d um %s (%s/35)",
+    "settings": "Einstellungen",
+    "widgetChartClick": "Widget-Diagramm-Klick",
+    "widgetChartClickSubtitle": "Tippen auf das Diagramm öffnet die Cell in der App",
 
 
     "linkCopied": "Kein Browser gefunden – Link in die Zwischenablage kopiert",
