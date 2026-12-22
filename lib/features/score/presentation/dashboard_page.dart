@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/format/formatters.dart';
@@ -20,6 +21,9 @@ import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
 import '../domain/score_update_scheduler.dart';
 import 'cell_history_page.dart';
+import 'checkpoint_table_page.dart';
+import 'checkpoint_times_page.dart';
+import 'lead_stats_page.dart';
 import 'providers.dart';
 import 'widgets/score_chart.dart';
 import 'widgets/score_summary.dart';
@@ -287,12 +291,52 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     );
   }
 
+  static const _projectUrl = 'https://github.com/McBen/ingress_cell_score';
+
+  Future<void> _openProjectLink() async {
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse(_projectUrl),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      // Fall through to the clipboard fallback.
+    }
+    if (opened || !mounted) return;
+    // No browser available: copy the link instead.
+    await Clipboard.setData(const ClipboardData(text: _projectUrl));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.l10n.linkCopied)));
+  }
+
   void _showAbout() {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(context.l10n.appTitle),
-        content: Text(context.l10n.aboutContent),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(context.l10n.aboutContent),
+            const SizedBox(height: 12),
+            InkWell(
+              onTap: _openProjectLink,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  _projectUrl,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -451,7 +495,21 @@ class _DashboardContent extends ConsumerWidget {
         if (score == null)
           Text(context.l10n.noScoresYet)
         else ...[
-          ScoreSummary(score: score),
+          ScoreSummary(
+            score: score,
+            // Score cards: table of all checkpoints.
+            /* TODO: re-add this
+            onScoresTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => CheckpointTablePage(score: score),
+              ),
+            ),
+            // Status line ("X leads by ..."): statistics.
+            onLeadTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => LeadStatsPage(score: score)),
+            ),
+ */
+          ),
           const SizedBox(height: 12),
           Card(
             child: Padding(
@@ -575,10 +633,29 @@ class _CycleHeader extends ConsumerWidget {
                   fontSize: 12,
                 ),
               ),
-              Text(
-                '${formatDayTime(cycle.startsAt)} – '
-                '${formatDayTime(cycle.endsAt)}',
-                style: Theme.of(context).textTheme.titleMedium,
+              // Tap opens the checkpoint time finder.
+              InkWell(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => CheckpointTimesPage(
+                      initialDate: isCurrent ? DateTime.now() : cycle.startsAt,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '${formatDayTime(cycle.startsAt)} – '
+                        '${formatDayTime(cycle.endsAt)}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.event, size: 16),
+                  ],
+                ),
               ),
             ],
           ),

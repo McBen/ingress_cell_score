@@ -306,5 +306,30 @@
     "widgetCheckpointLabel": "Checkpoint",
     "widgetDiffDefault": "Differenz: -",
     "widgetOutdatedLabel": " (alt)",
-    "widgetCpFormat": "CP %d um %s (%s/35)"
+    "widgetCpFormat": "CP %d um %s (%s/35)",
+
+
+    "linkCopied": "Kein Browser gefunden – Link in die Zwischenablage kopiert",
+    "checkpointTimesTitle": "Checkpoint-Zeiten",
+    "previousDay": "Vorheriger Tag",
+    "nextDay": "Nächster Tag",
+    "nextBadge": "Nächster",
+    "cycleWithName": "Cycle {name}",
+    "checkpointTableTitle": "Checkpoint-Werte",
+    "checkpointColumn": "Checkpoint",
+    "noCheckpointsStored": "Noch keine Checkpoints gespeichert.",
+    "leadStatsTitle": "Statistik zur Führung",
+    "statsTie": "Aktuell Gleichstand",
+    "statsLeadsBy": "{faction} führt mit {points}",
+    "statsCycleComplete": "Alle Checkpoints sind durch – das Ergebnis steht fest.",
+    "statsNeedsToWin": "{faction} muss {points} Punkte aufholen, um zu gewinnen.",
+    "statsPerCheckpoint": "Das sind +{perCheckpoint} mehr pro Checkpoint als der Führende in den verbleibenden {left} Checkpoints.",
+    "statsNeededLevel": "Etwa {level} pro Checkpoint, wenn {leader} bei {leaderLevel} bleibt.",
+    "statsPerCheckpointTitle": "Pro Checkpoint",
+    "statsAverage": "Schnitt bisher",
+    "statsRecent": "Zuletzt (Median der letzten 7)",
+    "statsProjectedFinal": "Prognose Endstand",
+    "statsProjection": "Läuft es so weiter, gewinnt {faction} mit {points}.",
+    "statsProjectionTie": "Läuft es so weiter, endet es unentschieden.",
+    "statsNote": "Annahme: Der Zellenscore ist der Durchschnitt aller 35 Checkpoints. Offene Checkpoints werden mit dem aktuellen Niveau hochgerechnet."
 }
