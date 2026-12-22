@@ -19,8 +19,43 @@ class CheckpointTimesPage extends StatefulWidget {
 
 class _CheckpointTimesPageState extends State<CheckpointTimesPage> {
   static const _interval = Duration.millisecondsPerHour * 5;
+  static const _itemCount = 200000;
+  static const _halfCount = 100000;
+  static const double _estimatedItemHeight = 88.0;
 
   late DateTime _day = _dateOnly(widget.initialDate);
+  late final ScrollController _scrollController;
+  bool _isJumping = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController(
+      initialScrollOffset: _halfCount * _estimatedItemHeight,
+    );
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_isJumping || !_scrollController.hasClients) return;
+    final offset = _scrollController.offset;
+    final index = (offset / _estimatedItemHeight).floor();
+    final baseG = _firstGlobalIndexOnOrAfter(_day);
+    final currentG = baseG + index - _halfCount;
+    final time = DateTime.fromMillisecondsSinceEpoch(currentG * _interval);
+    final newDay = _dateOnly(time);
+    if (newDay != _day) {
+      setState(() {
+        _day = newDay;
+      });
+    }
+  }
 
   static DateTime _dateOnly(DateTime t) {
     final local = t.toLocal();
@@ -34,13 +69,27 @@ class _CheckpointTimesPageState extends State<CheckpointTimesPage> {
       firstDate: DateTime(2012),
       lastDate: DateTime(2100),
     );
-    if (picked != null) setState(() => _day = _dateOnly(picked));
+    if (picked != null) {
+      setState(() => _day = _dateOnly(picked));
+      _jumpToDay();
+    }
   }
 
-  void _moveDay(int days) =>
-      setState(() => _day = DateTime(_day.year, _day.month, _day.day + days));
+  void _moveDay(int days) {
+    setState(() => _day = DateTime(_day.year, _day.month, _day.day + days));
+    _jumpToDay();
+  }
 
-  /// Checkpoint number counted since the epoch (`time = number * 5 h`).
+  void _jumpToDay() {
+    if (!_scrollController.hasClients) return;
+    _isJumping = true;
+    _scrollController.jumpTo(_halfCount * _estimatedItemHeight);
+    // Allow scroll listener after jump settles
+    Future.microtask(() {
+      if (mounted) _isJumping = false;
+    });
+  }
+
   int _firstGlobalIndexOnOrAfter(DateTime t) =>
       (t.millisecondsSinceEpoch / _interval).ceil();
 
@@ -55,14 +104,9 @@ class _CheckpointTimesPageState extends State<CheckpointTimesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final nextDay = DateTime(_day.year, _day.month, _day.day + 1);
-    final first = _firstGlobalIndexOnOrAfter(_day);
-    final last = _firstGlobalIndexOnOrAfter(nextDay) - 1;
     final nowIndex = _firstGlobalIndexOnOrAfter(DateTime.now());
     final scheme = Theme.of(context).colorScheme;
-
-    // One before and one after the day, shown muted.
-    final indexes = [for (var g = first - 1; g <= last + 1; g++) g];
+    final baseG = _firstGlobalIndexOnOrAfter(_day);
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.checkpointTimesTitle)),
@@ -96,16 +140,15 @@ class _CheckpointTimesPageState extends State<CheckpointTimesPage> {
             ),
           ),
           Expanded(
-            child: ListView.separated(
+            child: ListView.builder(
+              controller: _scrollController,
               padding: const EdgeInsets.all(16),
-              itemCount: indexes.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemCount: _itemCount,
               itemBuilder: (context, i) {
-                final g = indexes[i];
-                final inDay = g >= first && g <= last;
+                final g = baseG + i - _halfCount;
                 final time = DateTime.fromMillisecondsSinceEpoch(g * _interval);
-                // Checkpoint 1..35 of the cycle it belongs to. Number 35 is
-                // also the start of the next cycle.
+                final itemDay = _dateOnly(time);
+                final inDay = itemDay == _day;
                 final cycle = Cycle((g - 1) ~/ Cycle.checkpointCount);
                 final number = (g - 1) % Cycle.checkpointCount + 1;
                 final isNext = g == nowIndex;
@@ -113,29 +156,32 @@ class _CheckpointTimesPageState extends State<CheckpointTimesPage> {
                 final muted = scheme.onSurfaceVariant;
                 final color = inDay ? null : muted;
 
-                return Card(
-                  child: ListTile(
-                    leading: Text(
-                      'CP $number',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: color,
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Card(
+                    child: ListTile(
+                      leading: Text(
+                        'CP $number',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: color,
+                        ),
                       ),
-                    ),
-                    title: Text(
-                      '${_weekday(context, time)} ${formatDayTime(time)}',
-                      style: TextStyle(
-                        color: isPast ? muted : color,
-                        fontWeight: isNext ? FontWeight.bold : null,
+                      title: Text(
+                        '${_weekday(context, time)} ${formatDayTime(time)}',
+                        style: TextStyle(
+                          color: isPast ? muted : color,
+                          fontWeight: isNext ? FontWeight.bold : null,
+                        ),
                       ),
+                      subtitle: Text(
+                        context.l10n.cycleWithName(cycle.yearCycleName),
+                        style: TextStyle(color: muted, fontSize: 12),
+                      ),
+                      trailing: isNext
+                          ? Chip(label: Text(context.l10n.nextBadge))
+                          : null,
                     ),
-                    subtitle: Text(
-                      context.l10n.cycleWithName(cycle.yearCycleName),
-                      style: TextStyle(color: muted, fontSize: 12),
-                    ),
-                    trailing: isNext
-                        ? Chip(label: Text(context.l10n.nextBadge))
-                        : null,
                   ),
                 );
               },
