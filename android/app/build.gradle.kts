@@ -4,6 +4,23 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+fun getGitVersion(): String {
+    return try {
+        val process = ProcessBuilder("git", "describe", "--tags", "--always", "--dirty")
+            .directory(project.file("../../"))
+            .redirectErrorStream(true)
+            .start()
+        val output = process.inputStream.bufferedReader().readText().trim()
+        if (process.waitFor() == 0 && output.isNotEmpty()) {
+            output
+        } else {
+            "0.1.0"
+        }
+    } catch (e: Exception) {
+        "0.1.0"
+    }
+}
+
 android {
     namespace = "net.mcben.cellscore"
     compileSdk = flutter.compileSdkVersion
@@ -21,7 +38,7 @@ android {
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        versionName = getGitVersion()
     }
 
     buildTypes {

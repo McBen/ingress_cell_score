@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/theme.dart';
@@ -343,6 +344,27 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           children: [
             Text(context.l10n.aboutContent),
             const SizedBox(height: 12),
+            FutureBuilder<PackageInfo>(
+              future: PackageInfo.fromPlatform(),
+              builder: (context, snapshot) {
+                final version = snapshot.data?.version;
+                final buildNumber = snapshot.data?.buildNumber;
+                if (version == null) return const SizedBox.shrink();
+                final versionStr = buildNumber != null && buildNumber.isNotEmpty
+                    ? '$version+$buildNumber'
+                    : version;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    context.l10n.versionLabel(versionStr),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                );
+              },
+            ),
             InkWell(
               onTap: _openProjectLink,
               child: Padding(

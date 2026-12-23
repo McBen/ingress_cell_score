@@ -343,5 +343,16 @@
     "statsProjection": "If things continue like this, {faction} wins by {points}.",
     "@statsProjection": { "placeholders": { "faction": { "type": "String" }, "points": { "type": "String" } } },
     "statsProjectionTie": "If things continue like this, it ends in a tie.",
-    "statsNote": "Assumes the cell score is the average of all 35 checkpoints. Open checkpoints are projected at the recent level."
+    "statsNote": "Assumes the cell score is the average of all 35 checkpoints. Open checkpoints are projected at the recent level.",
+  "previousCycle": "Previous cycle",
+  "nextCycle": "Next cycle",
+  "machinaFree": "No Machina",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

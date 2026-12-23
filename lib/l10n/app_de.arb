@@ -334,5 +334,17 @@
     "statsProjectedFinal": "Prognose Endstand",
     "statsProjection": "Läuft es so weiter, gewinnt {faction} mit {points}.",
     "statsProjectionTie": "Läuft es so weiter, endet es unentschieden.",
-    "statsNote": "Annahme: Der Zellenscore ist der Durchschnitt aller 35 Checkpoints. Offene Checkpoints werden mit dem aktuellen Niveau hochgerechnet."
+    "statsNote": "Annahme: Der Zellenscore ist der Durchschnitt aller 35 Checkpoints. Offene Checkpoints werden mit dem aktuellen Niveau hochgerechnet.",
+  "previousCycle": "Vorheriger Cycle",
+  "nextCycle": "Nächster Cycle",
+  "machinaFree": "Ohne Machina",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
+
 }
