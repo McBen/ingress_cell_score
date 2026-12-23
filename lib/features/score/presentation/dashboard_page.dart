@@ -21,7 +21,9 @@ import '../domain/cell_score.dart';
 import '../domain/cycle.dart';
 import '../domain/score_update_scheduler.dart';
 import 'cell_history_page.dart';
+import 'checkpoint_table_page.dart';
 import 'checkpoint_times_page.dart';
+import 'lead_stats_page.dart';
 import 'providers.dart';
 import 'widgets/score_chart.dart';
 import 'widgets/score_summary.dart';
@@ -510,7 +512,6 @@ class _DashboardContent extends ConsumerWidget {
           ScoreSummary(
             score: score,
             // Score cards: table of all checkpoints.
-            /* TODO: re-add this
             onScoresTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => CheckpointTablePage(score: score),
@@ -520,7 +521,6 @@ class _DashboardContent extends ConsumerWidget {
             onLeadTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => LeadStatsPage(score: score)),
             ),
- */
           ),
           const SizedBox(height: 12),
           Card(

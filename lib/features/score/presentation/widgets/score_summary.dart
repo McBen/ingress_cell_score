@@ -7,9 +7,20 @@ import '../../domain/cell_score.dart';
 import '../../domain/faction.dart';
 
 class ScoreSummary extends StatelessWidget {
-  const ScoreSummary({required this.score, super.key});
+  const ScoreSummary({
+    required this.score,
+    this.onScoresTap,
+    this.onLeadTap,
+    super.key,
+  });
 
   final CellScore score;
+
+  /// Called when one of the faction score cards is tapped.
+  final VoidCallback? onScoresTap;
+
+  /// Called when the status line ("X leads by ...") is tapped.
+  final VoidCallback? onLeadTap;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +50,7 @@ class ScoreSummary extends StatelessWidget {
                 child: _FactionCard(
                   faction: faction,
                   value: reported?.of(faction),
+                  onTap: onScoresTap,
                 ),
               ),
             ],
@@ -46,15 +58,19 @@ class ScoreSummary extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Text(
-              status,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: leader == null
-                    ? null
-                    : AppColors.faction(context, leader),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onLeadTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text(
+                status,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: leader == null
+                      ? null
+                      : AppColors.faction(context, leader),
+                ),
               ),
             ),
           ),
@@ -65,34 +81,43 @@ class ScoreSummary extends StatelessWidget {
 }
 
 class _FactionCard extends StatelessWidget {
-  const _FactionCard({required this.faction, required this.value});
+  const _FactionCard({
+    required this.faction,
+    required this.value,
+    this.onTap,
+  });
 
   final Faction faction;
   final int? value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final color = AppColors.faction(context, faction);
     final amount = value;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              faction.label,
-              style: TextStyle(color: color, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                amount == null ? '–' : formatScore(amount),
-                style: Theme.of(context).textTheme.headlineMedium,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                faction.label,
+                style: TextStyle(color: color, fontWeight: FontWeight.bold),
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  amount == null ? '–' : formatScore(amount),
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
